@@ -1,0 +1,1110 @@
+/* Ember Ledger, components.css
+ * Component recipes for designs/ember-ledger. Load after tokens.css.
+ * Flat by rule: hairlines and Fog bands, one 12px radius, one ember per region. Tokens only.
+ */
+
+/* ==========================================================================
+   Base type
+   <body>…</body>  <!-- tight Inter: negative tracking, no ligatures or contextual alternates -->
+   ========================================================================== */
+body {
+  font-feature-settings: "calt" 0, "liga" 0, "ss03", "cv01", "cv10";
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Icon
+   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card" /></svg>  <!-- 1.5px line icons; icon-sm -->
+   ========================================================================== */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-sm {
+  width: 16px;
+  height: 16px;
+}
+
+/* ==========================================================================
+   Announcement bar
+   <div class="announce">Year-end close starts Dec 15. <a href="#">Review missing receipts</a></div>  <!-- Carbon, top of the page only -->
+   ========================================================================== */
+.announce {
+  padding: 8px 16px;
+  background: var(--carbon);
+  color: var(--structure-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+.announce a {
+  margin-left: 6px;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.announce a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Navigation
+   <nav class="nav-bar"><a class="nav-link" aria-current="page" href="#">Card</a>…</nav>  <!-- active item gets the ember line -->
+   ========================================================================== */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.nav-link:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.nav-link[aria-current="page"] {
+  color: var(--foreground);
+}
+.nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  left: 12px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+.nav-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Card
+   <article class="card"><header class="card-header"><h2 class="card-title">Transactions</h2>…</header>…</article>  <!-- flat Paper + hairline; card-band for a Fog panel -->
+   ========================================================================== */
+.card {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+.card-band {
+  background: var(--muted);
+  border-color: transparent;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.card-subtitle {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   Sheet head
+   <header class="sheet-head"><h1 class="sheet-title">Card</h1><p class="sheet-meta">Available to spend</p><span class="figure">$603,149.00</span></header>  <!-- warm wash band behind app headers -->
+   ========================================================================== */
+.sheet-head {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 24px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--wash);
+}
+.sheet-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.sheet-meta {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Button
+   <button class="btn btn-primary">Issue card</button>  <!-- btn-secondary · btn-ghost · btn-dark · btn-sm · btn-icon · btn-block -->
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 88%, black);
+}
+.btn-secondary {
+  border-color: var(--input);
+  background: var(--card);
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--foreground);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent);
+}
+.btn-dark {
+  background: var(--structure);
+  color: var(--structure-foreground);
+}
+.btn-dark:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--structure) 85%, white);
+}
+.btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.btn-icon {
+  width: 40px;
+  padding: 0;
+}
+.btn-icon.btn-sm {
+  width: 32px;
+}
+.btn-block {
+  width: 100%;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Action button
+   <button class="fab" aria-label="Issue card"><svg class="icon"><use href="#i-card" /></svg></button>  <!-- the round ember action of a screen -->
+   ========================================================================== */
+.fab {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.fab:hover {
+  background: color-mix(in oklab, var(--primary) 88%, black);
+}
+.fab:active {
+  transform: scale(0.96);
+}
+.fab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Field & input
+   <label class="field"><span class="field-label">Card name</span><input class="input" /><span class="field-hint">…</span></label>  <!-- aria-invalid="true" + field-error -->
+   ========================================================================== */
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field-label {
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.field-hint {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.field-error {
+  color: var(--destructive);
+  font-size: 13px;
+}
+.input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.input::placeholder {
+  color: var(--steel);
+  opacity: 1;
+}
+.input:focus-visible {
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.input:disabled {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.input-group {
+  position: relative;
+  display: block;
+}
+.input-group .input {
+  padding-left: 30px;
+}
+.input-prefix {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--muted-foreground);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.input-memo {
+  height: 40px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.input-memo:focus-visible {
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   Search
+   <label class="search"><svg class="icon"><use href="#i-search" /></svg><input placeholder="Search transactions" /></label>
+   ========================================================================== */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--steel);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.search:focus-within {
+  border-color: var(--foreground);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.search input::placeholder {
+  color: var(--steel);
+}
+
+/* ==========================================================================
+   Select
+   <div class="select"><select class="input"><option>Meals &amp; entertainment</option></select></div>
+   ========================================================================== */
+.select {
+  position: relative;
+}
+.select .input {
+  padding-right: 40px;
+  appearance: none;
+  cursor: pointer;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted-foreground);
+  border-bottom: 1.5px solid var(--muted-foreground);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Tabs
+   <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">All</button>…</div>  <!-- underline tabs; the ember line marks the selected one -->
+   ========================================================================== */
+.tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  position: relative;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.tab:hover {
+  color: var(--foreground);
+}
+.tab[aria-selected="true"] {
+  color: var(--foreground);
+}
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--primary);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Chip
+   <button class="chip" aria-pressed="true">Missing receipt</button>  <!-- filters; pressed chips are Ink, never Ember -->
+   ========================================================================== */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.chip:hover {
+  background: var(--accent);
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* ==========================================================================
+   Tag
+   <span class="tag" data-tone="warning">Missing receipt</span>  <!-- 6px radius; tones: neutral · success · warning · destructive -->
+   ========================================================================== */
+.tag {
+  --tone: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+}
+.tag[data-tone="success"] {
+  --tone: var(--success);
+}
+.tag[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.tag[data-tone="destructive"] {
+  --tone: var(--destructive);
+}
+.tag-plain::before {
+  display: none;
+}
+
+/* ==========================================================================
+   Switch
+   <label class="switch"><input type="checkbox" role="switch" /><span class="switch-track"></span>Lock card</label>  <!-- checked is Ink -->
+   ========================================================================== */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--input);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.switch input:checked + .switch-track {
+  background: var(--foreground);
+}
+.switch input:checked + .switch-track::after {
+  background: var(--background);
+  transform: translateX(16px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Transaction list
+   <ul class="txn-list"><li class="txn-day">December 10, 2026</li><li><button class="txn"><span class="txn-main"><b>Fernhollow Stays</b><span>Lodging</span></span><span class="txn-side"><span class="amount">$410.43</span><span class="txn-status">Pending <svg class="icon icon-sm receipt-ok">…</svg></span></span></button></li></ul>
+   ========================================================================== */
+.txn-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.txn-day {
+  padding: 18px 0 6px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.txn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.txn:hover {
+  background: var(--accent);
+}
+.txn[aria-current="true"] {
+  background: var(--muted);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.txn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.txn-main,
+.txn-side {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.txn-main b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.txn-main span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.txn-side {
+  justify-items: end;
+}
+.txn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.receipt-ok {
+  color: var(--success);
+}
+.receipt-missing {
+  color: var(--warning);
+}
+
+/* ==========================================================================
+   Details list
+   <dl class="details"><div><dt>Card</dt><dd>•• 2345</dd></div>…</dl>  <!-- label above value, hairline between -->
+   ========================================================================== */
+.details {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.details div {
+  display: grid;
+  gap: 2px;
+}
+.details dt {
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.details dd {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.section-label {
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   Card art
+   <div class="card-art"><span class="card-art-type">Virtual</span><span class="card-art-number">1239 0098 5545 4985</span>…<span class="card-mark" aria-hidden="true"><i></i><i></i></span></div>  <!-- Carbon, 1.586:1 like a real card; data-state="locked" dims it; .card-mark is a neutral, brand-free mark -->
+   ========================================================================== */
+.card-art {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  aspect-ratio: 1.586;
+  width: 100%;
+  max-width: 360px;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 60% at 100% 100%, color-mix(in oklab, var(--structure-foreground) 7%, transparent), transparent 60%),
+    var(--structure);
+  color: var(--structure-foreground);
+  transition: filter var(--duration-base) var(--ease-standard);
+}
+.card-art[data-state="locked"] {
+  filter: grayscale(1) brightness(0.8);
+}
+.card-art-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+}
+.card-art-number {
+  align-self: end;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+}
+.card-art-meta {
+  display: flex;
+  gap: 16px;
+  color: var(--structure-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.card-art-meta b {
+  margin-left: 4px;
+  color: var(--structure-foreground);
+  font-weight: 400;
+}
+.card-art-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.card-mark {
+  display: inline-flex;
+}
+.card-mark i {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--card-mark-1);
+}
+.card-mark i + i {
+  margin-left: -8px;
+  background: var(--card-mark-2);
+}
+
+/* ==========================================================================
+   Dots
+   <div class="dots" role="tablist"><button aria-selected="true" aria-label="Card 1"></button>…</div>  <!-- carousel position; the current dot is Ember -->
+   ========================================================================== */
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.dots button {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--input);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), width var(--duration-base) var(--ease-standard);
+}
+.dots button[aria-selected="true"] {
+  width: 16px;
+  background: var(--primary);
+}
+
+/* ==========================================================================
+   Action list
+   <ul class="action-list"><li><button class="action-row"><svg class="icon">…</svg>Unlock card</button></li></ul>  <!-- full-width rows with a leading line icon -->
+   ========================================================================== */
+.action-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.action-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.action-row .icon {
+  color: var(--steel);
+}
+.action-row:hover {
+  background: var(--accent);
+}
+.action-row small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Receipt
+   <figure class="receipt"><pre># ITEMS SOLD 5</pre><span class="receipt-barcode"></span></figure>  <!-- paper stub on Fog; mono text -->
+   ========================================================================== */
+.receipt {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--foreground);
+}
+.receipt pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+.receipt-barcode {
+  height: 28px;
+  background: repeating-linear-gradient(90deg, var(--foreground) 0 2px, transparent 2px 4px, var(--foreground) 4px 5px, transparent 5px 8px);
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   Amount
+   <span class="amount">$410.43</span> · <span class="figure">$603,149.00</span>  <!-- amount-out · amount-in · amount-pending -->
+   ========================================================================== */
+.amount {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.figure {
+  font-family: var(--font-figure);
+  font-size: var(--type-figure-size);
+  line-height: var(--type-figure-leading);
+  font-weight: var(--type-figure-weight);
+  letter-spacing: var(--type-figure-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.amount-out {
+  color: var(--foreground);
+}
+.amount-in {
+  color: var(--success);
+}
+.amount-pending {
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Stat
+   <div class="stat"><span class="stat-label">Spent this month</span><span class="stat-value">$146,851.00</span><span class="stat-delta">of $750,000 limit</span></div>
+   ========================================================================== */
+.stat {
+  display: grid;
+  gap: 4px;
+}
+.stat-label {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.stat-value {
+  font-family: var(--font-figure);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-delta {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Progress
+   <div class="progress" role="progressbar" aria-valuenow="20" style="--value: 20%"><span class="progress-fill"></span></div>  <!-- Ink fill; data-tone="warning" near the limit -->
+   ========================================================================== */
+.progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+.progress-fill {
+  display: block;
+  width: var(--value, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--foreground);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+.progress[data-tone="warning"] .progress-fill {
+  background: var(--warning);
+}
+
+/* ==========================================================================
+   Chart
+   <svg class="chart" viewBox="0 0 600 200"><rect class="chart-bar" …/><rect class="chart-bar chart-bar-hl" …/></svg>  <!-- monochrome; one ember bar answers the question -->
+   ========================================================================== */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.chart-axis {
+  fill: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.chart-bar {
+  fill: var(--chart-1);
+}
+.chart-bar-muted {
+  fill: var(--chart-4);
+}
+.chart-bar-hl {
+  fill: var(--chart-5);
+}
+
+/* ==========================================================================
+   Alert
+   <div class="alert" data-tone="warning" role="status"><svg class="icon">…</svg><div><b>3 receipts missing</b><p>…</p></div></div>  <!-- Fog panel; the tone colors the icon only -->
+   ========================================================================== */
+.alert {
+  --tone: var(--muted-foreground);
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  font-size: 14px;
+}
+.alert > .icon {
+  color: var(--tone);
+}
+.alert b {
+  display: block;
+  font-weight: 600;
+}
+.alert p {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+}
+.alert[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.alert[data-tone="success"] {
+  --tone: var(--success);
+}
+.alert[data-tone="destructive"] {
+  --tone: var(--destructive);
+}
+
+/* ==========================================================================
+   Avatar
+   <span class="avatar">VC</span>  <!-- avatar-sm -->
+   ========================================================================== */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.avatar-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+/* ==========================================================================
+   Skeleton
+   <span class="skeleton" style="width: 60%; height: 14px"></span>
+   ========================================================================== */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--muted) 0%, var(--accent) 50%, var(--muted) 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s linear infinite;
+}
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ==========================================================================
+   Dialog
+   <div class="dialog-overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">…</div></div>
+   ========================================================================== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--overlay);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-standard);
+}
+.dialog-overlay[hidden] {
+  display: none;
+}
+.dialog-overlay.is-open {
+  opacity: 1;
+}
+.dialog {
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  padding: 28px;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(8px);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+.dialog-overlay.is-open .dialog {
+  transform: none;
+}
+
+/* ==========================================================================
+   Toast
+   <div class="toast" role="status" aria-live="polite">Card locked</div>  <!-- Carbon; add is-in to show -->
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 500;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--carbon);
+  color: var(--structure-foreground);
+  font-size: 14px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-out);
+}
+.toast.is-in {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Text link
+   <a class="link" href="…">View policy</a>  <!-- Ink with an underline; never Ember on Paper -->
+   ========================================================================== */
+.link {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ==========================================================================
+   Footer
+   <footer class="footer"><div class="footer-cols">…</div></footer>  <!-- Abyss frame at the bottom of the page -->
+   ========================================================================== */
+.footer {
+  padding: 48px 24px;
+  background: var(--abyss);
+  color: var(--structure-foreground);
+  font-size: 14px;
+}
+.footer h4 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.footer a {
+  display: block;
+  padding: 4px 0;
+  color: var(--structure-muted);
+  text-decoration: none;
+}
+.footer a:hover {
+  color: var(--structure-foreground);
+}

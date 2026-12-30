@@ -1,0 +1,113 @@
+/* {{name}}, components.css
+ * Component recipes for designs/{{slug}}. Load after tokens.css.
+ * One banner comment per component (title + usage line), mirrored in DESIGN.md section 7.
+ */
+
+/* ==========================================================================
+   Card
+   <article class="card">…</article>
+   ========================================================================== */
+.card {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 24px;
+}
+
+/* ==========================================================================
+   Button
+   <button class="btn btn-primary">Save</button>  <!-- btn-secondary · btn-ghost -->
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--foreground);
+  font: 600 15px var(--font-sans);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 90%, black);
+}
+.btn-secondary {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.btn-ghost {
+  color: var(--muted-foreground);
+}
+.btn-ghost:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.btn:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Input
+   <input class="input" placeholder="you@company.com" />  <!-- aria-invalid="true" for errors -->
+   ========================================================================== */
+.input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font: 400 16px var(--font-sans);
+  outline: none;
+}
+.input:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 20%, transparent);
+}
+.input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+/* ==========================================================================
+   Badge
+   <span class="badge" data-tone="success">Paid</span>  <!-- tones: primary (default) · success · warning · destructive -->
+   ========================================================================== */
+.badge {
+  --tone: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--tone) 18%, var(--card));
+  color: var(--foreground);
+  font: 600 12px var(--font-sans);
+}
+.badge[data-tone="success"] {
+  --tone: var(--success);
+}
+.badge[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.badge[data-tone="destructive"] {
+  --tone: var(--destructive);
+}

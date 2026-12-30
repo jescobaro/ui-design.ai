@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Summit · Spatial Relief demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .icon-sun,
+      .dark .icon-moon {
+        display: none;
+      }
+      .dark .icon-sun {
+        display: block;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      .label {
+        color: var(--muted-foreground);
+        font-size: var(--type-label-size);
+        font-weight: var(--type-label-weight);
+        letter-spacing: var(--type-label-tracking);
+        text-transform: uppercase;
+      }
+      .lang-toggle {
+        font-family: var(--font-mono, inherit);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .stage {
+        display: grid;
+        grid-template-columns: 60px minmax(0, 1fr) 340px;
+        align-items: start;
+        gap: 24px 32px;
+        max-width: 1400px;
+        min-height: 100dvh;
+        margin: 0 auto;
+        padding: 40px 32px 64px;
+      }
+      .tabs-ornament {
+        position: sticky;
+        top: 160px;
+        z-index: 100;
+        margin-top: 150px;
+      }
+      .main-col {
+        display: grid;
+        gap: 40px;
+        min-width: 0;
+      }
+      .window-wrap {
+        position: relative;
+      }
+      .toolbar {
+        position: relative;
+        z-index: 100;
+        display: flex;
+        justify-content: center;
+        margin-top: -30px;
+      }
+      .toolbar .ornament {
+        gap: 4px;
+        padding: 6px;
+      }
+      .toolbar .sep {
+        width: 1px;
+        height: 24px;
+        margin: 0 6px;
+        background: var(--border);
+      }
+      .window-sub {
+        margin-top: 6px;
+        font-size: 14px;
+      }
+      .window-tools {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      /* Net worth */
+      .worth {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px 20px;
+      }
+      .worth .amount {
+        font-size: var(--type-figure-size);
+        line-height: var(--type-figure-leading);
+        letter-spacing: var(--type-figure-tracking);
+      }
+      .chart-wrap {
+        position: relative;
+        margin: 18px 0 26px;
+      }
+      .chart-tip {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: grid;
+        gap: 2px;
+        padding: 10px 14px;
+        border-radius: var(--radius-md);
+        background: var(--clay);
+        box-shadow: var(--shadow-sm);
+        font-size: 13px;
+      }
+      .platters {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .platters .card {
+        display: grid;
+        gap: 14px;
+      }
+      .platters .stat-value {
+        font-size: 22px;
+      }
+
+      /* Goals */
+      .side {
+        display: grid;
+        gap: 24px;
+        padding-top: 28px;
+      }
+      .side .window {
+        padding: 26px;
+      }
+      .goal {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        align-items: center;
+        gap: 14px;
+      }
+      .goal-ring {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .goal-ring .ring {
+        width: 72px;
+        height: 72px;
+      }
+      .goal-ring .amount {
+        position: absolute;
+        font-size: 15px;
+      }
+      .goal b {
+        display: block;
+      }
+      .goal span {
+        font-size: 13px;
+      }
+      .goals {
+        display: grid;
+        gap: 12px;
+        margin: 0 0 18px;
+        padding: 0;
+        list-style: none;
+      }
+      .goals .card {
+        padding: 14px;
+      }
+
+      .advisor {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+
+      /* Mobile bottom ornament */
+      .bottom-ornament {
+        display: none;
+      }
+
+      /* UI kit */
+      .kit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .kit-grid .card {
+        display: grid;
+        align-content: start;
+        gap: 14px;
+      }
+      .kit-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+      }
+      .token {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .token i {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+      .token b {
+        display: block;
+        font-size: 13px;
+      }
+      .token span {
+        display: block;
+        overflow: hidden;
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .dialog-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .dialog-head h2 {
+        margin-top: 4px;
+        font-size: var(--type-h2-size);
+      }
+      .dialog-form {
+        display: grid;
+        gap: 18px;
+      }
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      @media (max-width: 1180px) {
+        .stage {
+          grid-template-columns: 60px minmax(0, 1fr);
+        }
+        .side {
+          grid-column: 2;
+          grid-template-columns: 1fr 1fr;
+          padding-top: 0;
+        }
+        .platters {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 768px) {
+        .stage {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+          padding: 16px 16px 112px;
+        }
+        .tabs-ornament {
+          display: none;
+        }
+        .side {
+          grid-column: auto;
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .window {
+          padding: 22px 18px;
+          border-radius: 32px;
+        }
+        .window-bar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .platters,
+        .kit-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .toolbar {
+          margin-top: 12px;
+        }
+        .toolbar .ornament {
+          flex-wrap: wrap;
+          justify-content: center;
+          border-radius: var(--radius-md);
+        }
+        .toolbar .sep {
+          display: none;
+        }
+        .chart-tip {
+          display: none;
+        }
+        .bottom-ornament {
+          position: fixed;
+          bottom: 16px;
+          left: 50%;
+          z-index: 100;
+          display: inline-flex;
+          transform: translateX(-50%);
+        }
+        .dialog {
+          padding: 26px 20px;
+          border-radius: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+      <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" /><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" /><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" /></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+      <symbol id="i-cash" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 12h.01M18 12h.01" /></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /><path d="M2 10h20" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7" /><path d="m12 2 8 5H4z" /></symbol>
+      <symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></symbol>
+    </svg>
+
+    <div class="environment" aria-hidden="true"><span></span><span></span></div>
+
+    <div class="stage">
+      <nav class="ornament ornament-vertical tabs-ornament" aria-label="Sections">
+        <a class="ornament-item" href="#overview" data-nav="overview" aria-label="Net worth"><svg class="icon"><use href="#i-chart" /></svg></a>
+        <a class="ornament-item" href="#overview" aria-label="Accounts"><svg class="icon"><use href="#i-wallet" /></svg></a>
+        <a class="ornament-item" href="#overview" aria-label="Invest"><svg class="icon"><use href="#i-pie" /></svg></a>
+        <a class="ornament-item" href="#overview" aria-label="Goals"><svg class="icon"><use href="#i-target" /></svg></a>
+        <a class="ornament-item" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+        <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+      </nav>
+
+      <!-- App view -->
+      <div class="main-col" data-view="overview">
+        <div class="window-wrap scene reveal">
+          <section class="window" aria-labelledby="worth-title">
+            <header class="window-bar">
+              <div>
+                <h1 class="window-title" id="worth-title">Net worth</h1>
+                <p class="window-sub muted">All accounts · updated 2 min ago</p>
+              </div>
+              <div class="window-tools">
+                <div class="segmented" role="tablist" aria-label="Range" style="--count: 4; --index: 2" data-segmented>
+                  <button class="segment" role="tab" aria-selected="false" data-range="1M">1M</button>
+                  <button class="segment" role="tab" aria-selected="false" data-range="6M">6M</button>
+                  <button class="segment" role="tab" aria-selected="true" data-range="1Y">1Y</button>
+                  <button class="segment" role="tab" aria-selected="false" data-range="All">All</button>
+                </div>
+                <button class="btn btn-icon btn-secondary" type="button" aria-label="More options"><svg class="icon"><use href="#i-more" /></svg></button>
+              </div>
+            </header>
+            <div class="worth">
+              <span class="amount">$2,418,960<span class="amount-minor">.00</span></span>
+              <span class="badge badge-soft" data-tone="success" data-delta>+$214,380 · +9.7% this year</span>
+            </div>
+            <div class="chart-wrap">
+              <div id="worth-chart"></div>
+              <div class="chart-tip"><span class="label">Dec 11</span><span class="amount" style="font-size: 16px">$2,418,960</span></div>
+            </div>
+            <div class="platters">
+              <article class="card"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-cash" /></svg></span><span class="badge badge-soft">4 accounts</span></div><div class="stat"><span class="stat-label">Cash</span><span class="stat-value">$186,420</span><span class="stat-delta" data-trend="up">+$12,800</span></div></article>
+              <article class="card"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-pie" /></svg></span><span class="badge badge-soft" data-tone="active">Live</span></div><div class="stat"><span class="stat-label">Investments</span><span class="stat-value">$1,204,380</span><span class="stat-delta" data-trend="up">+$161,940</span></div></article>
+              <article class="card"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-home" /></svg></span><span class="badge badge-soft">Estimate</span></div><div class="stat"><span class="stat-label">Property</span><span class="stat-value">$1,240,000</span><span class="stat-delta" data-trend="up">+$48,000</span></div></article>
+              <article class="card"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-card" /></svg></span><span class="badge badge-soft">2 loans</span></div><div class="stat"><span class="stat-label">Debt</span><span class="stat-value">−$211,840</span><span class="stat-delta">−$8,360 paid down</span></div></article>
+            </div>
+          </section>
+          <div class="toolbar">
+            <div class="ornament" role="toolbar" aria-label="Net worth actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-toast="Transfer started: $5,000 to Brokerage"><svg class="icon"><use href="#i-transfer" /></svg>Transfer</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-toast="Rebalance preview ready"><svg class="icon"><use href="#i-scale" /></svg>Rebalance</button>
+              <span class="sep" aria-hidden="true"></span>
+              <button class="btn btn-primary btn-sm" type="button" data-open="contribute"><svg class="icon"><use href="#i-plus" /></svg>Add contribution</button>
+            </div>
+          </div>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+
+        <div class="window-wrap scene reveal">
+          <section class="window" aria-labelledby="acc-title">
+            <header class="window-bar" style="margin-bottom: 18px">
+              <h2 class="window-title" id="acc-title" style="font-size: var(--type-h2-size)">Accounts</h2>
+              <a class="link" href="#overview">Manage connections</a>
+            </header>
+            <ul class="list">
+              <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-pie" /></svg></span><span><b class="list-row-title">Brokerage · Kestrigan</b><span class="list-row-meta">Index funds · synced 2 min ago</span></span><span class="amount">$842,300</span></li>
+              <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-target" /></svg></span><span><b class="list-row-title">Retirement · 401(k)</b><span class="list-row-meta">Target date 2045 · synced 1 h ago</span></span><span class="amount">$362,080</span></li>
+              <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-bank" /></svg></span><span><b class="list-row-title">High-yield savings</b><span class="list-row-meta">4.30% APY · synced today</span></span><span class="amount">$148,900</span></li>
+              <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-home" /></svg></span><span><b class="list-row-title">Mortgage · Brennock</b><span class="list-row-meta">5.1% fixed · 22 years left</span></span><span class="amount amount-out">−$198,640</span></li>
+            </ul>
+          </section>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <aside class="side" data-view="overview">
+        <div class="scene reveal">
+          <section class="window window-side" aria-labelledby="goals-title">
+            <header class="window-bar" style="margin-bottom: 18px">
+              <h2 class="window-title" id="goals-title" style="font-size: var(--type-h2-size)">Goals</h2>
+              <span class="badge badge-soft" data-tone="success">2 on track</span>
+            </header>
+            <ul class="goals">
+              <li class="card goal">
+                <div class="goal-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 62"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg><span class="amount">62%</span></div>
+                <div><b>Retire at 58</b><span class="muted">$1.49M of $2.4M · 2041</span></div>
+              </li>
+              <li class="card goal">
+                <div class="goal-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 81"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" style="stroke: var(--chart-2)" /></svg><span class="amount">81%</span></div>
+                <div><b>Lake house</b><span class="muted">$162K of $200K · 2027</span></div>
+              </li>
+              <li class="card goal">
+                <div class="goal-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 40"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" style="stroke: var(--warning)" /></svg><span class="amount">40%</span></div>
+                <div><b>Sabbatical</b><span class="muted">$24K of $60K · behind by $6K</span></div>
+              </li>
+            </ul>
+            <div class="alert" data-tone="warning"><span class="alert-icon"><svg class="icon"><use href="#i-alert" /></svg></span><div class="alert-body"><b>Rebalance suggested</b><span>Stocks are 6% above your target mix.</span></div></div>
+          </section>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+
+        <div class="scene reveal">
+          <section class="window window-side" aria-labelledby="adv-title">
+            <h2 class="window-title" id="adv-title" style="font-size: var(--type-h3-size); margin-bottom: 16px">Your advisor</h2>
+            <div class="advisor"><span class="avatar avatar-lg">AR</span><div><b translate="no">Ana Reyes</b><p class="muted" style="font-size: 14px">Next review Thu, Dec 17 · 10:00</p></div></div>
+            <div class="kit-row">
+              <button class="btn btn-secondary btn-sm" type="button" data-toast="Message sent to Ana"><svg class="icon"><use href="#i-message" /></svg>Message</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-toast="Review moved to Fri, Dec 18"><svg class="icon"><use href="#i-calendar" /></svg>Reschedule</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- UI kit view -->
+      <div class="main-col" data-view="kit" hidden style="grid-column: 2 / -1">
+        <div class="window-wrap scene">
+          <section class="window" aria-labelledby="kit-title">
+            <header class="window-bar">
+              <div>
+                <p class="label" translate="no">Spatial Relief · UI kit</p>
+                <h1 class="window-title" id="kit-title">Every component, held still</h1>
+              </div>
+              <span class="badge badge-outline" data-mode-label>Dark</span>
+            </header>
+            <div class="kit-grid">
+              <article class="card" style="grid-column: 1 / -1"><h3 class="card-title">Tokens in this mode</h3><div class="swatches" data-tokens></div></article>
+              <article class="card">
+                <h3 class="card-title">Type</h3>
+                <span class="type-figure">$2,418,960</span>
+                <span class="type-h2">Net worth</span>
+                <span class="type-body">Stocks are 6% above your target mix. Rebalancing keeps your plan on track.</span>
+                <span class="type-label">Investments</span>
+                <span class="type-mono">VTI · 412.34 shares · synced 14:02</span>
+              </article>
+              <article class="card">
+                <h3 class="card-title">Buttons</h3>
+                <div class="kit-row"><button class="btn btn-primary" type="button">Add contribution</button><button class="btn btn-secondary" type="button">View plan</button></div>
+                <div class="kit-row"><button class="btn btn-secondary" type="button">Rebalance</button><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-icon btn-secondary" type="button" aria-label="More"><svg class="icon"><use href="#i-more" /></svg></button></div>
+                <div class="kit-row"><button class="btn btn-primary btn-sm" type="button" disabled>Disabled</button><a class="link" href="#kit">View plan details</a></div>
+              </article>
+              <article class="card">
+                <h3 class="card-title">Inputs</h3>
+                <label class="field"><span class="field-label">Monthly contribution</span><input class="input" value="$2,500" /><span class="field-hint">Moves on the 1st from High-yield savings.</span></label>
+                <label class="field"><span class="field-label">Retirement age</span><input class="input" value="49" aria-invalid="true" /><span class="field-error">Pick an age between 55 and 75.</span></label>
+                <label class="field"><span class="field-label">Risk</span><span class="select"><select class="input"><option>Moderate</option><option>Growth</option></select></span></label>
+              </article>
+              <article class="card">
+                <h3 class="card-title">Selection</h3>
+                <div class="segmented" role="tablist" aria-label="Range" style="--count: 3; --index: 0" data-segmented><button class="segment" role="tab" aria-selected="true">Month</button><button class="segment" role="tab" aria-selected="false">Year</button><button class="segment" role="tab" aria-selected="false">All</button></div>
+                <div class="kit-row" data-chips><button class="chip" type="button" aria-pressed="true">Index funds</button><button class="chip" type="button" aria-pressed="false">Bonds</button><button class="chip" type="button" aria-pressed="false">Real estate</button></div>
+                <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Auto-invest new cash</label>
+                <label class="switch"><input type="checkbox" role="switch" /><span class="switch-track"></span>Round-ups to Sabbatical</label>
+                <div class="ornament" aria-label="Ornament" style="justify-self: start"><button class="ornament-item" type="button" aria-pressed="true" aria-label="Chart"><svg class="icon"><use href="#i-chart" /></svg></button><button class="ornament-item" type="button" aria-label="Wallet"><svg class="icon"><use href="#i-wallet" /></svg></button><button class="ornament-item" type="button" aria-label="Goals"><svg class="icon"><use href="#i-target" /></svg></button></div>
+              </article>
+              <article class="card">
+                <h3 class="card-title">Status</h3>
+                <div class="kit-row"><span class="badge badge-soft">Estimate</span><span class="badge badge-soft" data-tone="active">Live</span><span class="badge badge-soft" data-tone="success">On track</span><span class="badge badge-soft" data-tone="warning">Behind</span><span class="badge badge-soft" data-tone="destructive">Overdue</span></div>
+                <div class="progress" style="--value: 62%"><span class="progress-fill"></span></div>
+                <div class="kit-row" style="gap: 20px"><svg class="ring" viewBox="0 0 120 120" style="--value: 62; width: 72px; height: 72px"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg><div style="display: grid; gap: 8px; flex: 1"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 50%; height: 14px"></span></div></div>
+              </article>
+              <article class="card">
+                <h3 class="card-title">Alerts</h3>
+                <div class="alert"><span class="alert-icon"><svg class="icon"><use href="#i-chart" /></svg></span><div class="alert-body"><b>New all-time high</b><span>Net worth passed $2.4M</span></div></div>
+                <div class="alert" data-tone="success"><span class="alert-icon"><svg class="icon"><use href="#i-check" /></svg></span><div class="alert-body"><b>Contribution invested</b><span>$2,500 into VTI and BND</span></div></div>
+                <div class="alert" data-tone="destructive"><span class="alert-icon"><svg class="icon"><use href="#i-x" /></svg></span><div class="alert-body"><b>Sync failed</b><span>Reconnect Brennock Mortgage</span></div></div>
+              </article>
+              <article class="card">
+                <h3 class="card-title">Overlays</h3>
+                <p class="muted" style="font-size: 14px">Modal windows dim the environment; toasts fade in, nothing slides.</p>
+                <div class="kit-row"><button class="btn btn-secondary" type="button" data-open="contribute">Open window</button><button class="btn btn-secondary" type="button" data-toast="Plan saved">Show toast</button></div>
+              </article>
+            </div>
+          </section>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="ornament bottom-ornament" aria-label="Sections">
+      <a class="ornament-item" href="#overview" data-nav="overview" aria-label="Net worth"><svg class="icon"><use href="#i-chart" /></svg></a>
+      <a class="ornament-item" href="#overview" aria-label="Accounts"><svg class="icon"><use href="#i-wallet" /></svg></a>
+      <a class="ornament-item" href="#overview" aria-label="Goals"><svg class="icon"><use href="#i-target" /></svg></a>
+      <a class="ornament-item" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+      <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+      <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-contribute" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="c-title" novalidate>
+        <div class="dialog-head">
+          <div><p class="label">Retire at 58</p><h2 id="c-title">Add a contribution</h2></div>
+          <button class="btn btn-icon btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="dialog-form">
+          <label class="field"><span class="field-label">Amount</span><input class="input" id="c-amount" inputmode="decimal" value="$2,500" /><span class="field-hint" id="c-hint">From High-yield savings · $148,900 available</span></label>
+          <label class="field"><span class="field-label">Repeat</span><span class="select"><select class="input"><option>Every month on the 1st</option><option>Once</option></select></span></label>
+          <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Invest automatically</label>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+            <button class="btn btn-primary" type="submit">Schedule</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Summit · Spatial Relief demo': 'Summit · demo de Spatial Relief',
+          Sections: 'Secciones',
+          'Net worth': 'Patrimonio neto',
+          Accounts: 'Cuentas',
+          Invest: 'Invertir',
+          Goals: 'Metas',
+          'UI kit': 'Kit de UI',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'All accounts · updated 2 min ago': 'Todas las cuentas · actualizado hace 2 min',
+          Range: 'Rango',
+          All: 'Todo',
+          'More options': 'Más opciones',
+          '+$214,380 · +9.7% this year': '+$214,380 · +9.7% este año',
+          '+$31,240 · +1.3% this month': '+$31,240 · +1.3% este mes',
+          '+$118,600 · +5.2% in 6 months': '+$118,600 · +5.2% en 6 meses',
+          '+$1.62M since 2016': '+$1.62M desde 2016',
+          'Net worth, All': 'Patrimonio neto, todo',
+          'Nov 11': '11 nov',
+          'Nov 21': '21 nov',
+          'Dec 1': '1 dic',
+          'Dec 11': '11 dic',
+          Jan: 'ene',
+          Mar: 'mar',
+          May: 'may',
+          Jul: 'jul',
+          Aug: 'ago',
+          Sep: 'sep',
+          Oct: 'oct',
+          Nov: 'nov',
+          Dec: 'dic',
+          '4 accounts': '4 cuentas',
+          Cash: 'Efectivo',
+          Live: 'En vivo',
+          Investments: 'Inversiones',
+          Estimate: 'Estimado',
+          Property: 'Inmuebles',
+          '2 loans': '2 préstamos',
+          Debt: 'Deuda',
+          '−$8,360 paid down': '−$8,360 amortizados',
+          'Net worth actions': 'Acciones de patrimonio neto',
+          Transfer: 'Transferir',
+          'Transfer started: $5,000 to Brokerage': 'Transferencia iniciada: $5,000 a Inversión',
+          Rebalance: 'Rebalancear',
+          'Rebalance preview ready': 'Vista previa del rebalanceo lista',
+          'Add contribution': 'Añadir aporte',
+          'Manage connections': 'Gestionar conexiones',
+          'Brokerage · Kestrigan': 'Inversión · Kestrigan',
+          'Index funds · synced 2 min ago': 'Fondos indexados · sincronizado hace 2 min',
+          'Retirement · 401(k)': 'Jubilación · 401(k)',
+          'Target date 2045 · synced 1 h ago': 'Fecha objetivo 2045 · sincronizado hace 1 h',
+          'High-yield savings': 'Ahorro de alto rendimiento',
+          '4.30% APY · synced today': '4.30% TAE · sincronizado hoy',
+          'Mortgage · Brennock': 'Hipoteca · Brennock',
+          '5.1% fixed · 22 years left': '5.1% fijo · quedan 22 años',
+          '2 on track': '2 al día',
+          'Retire at 58': 'Jubilarme a los 58',
+          '$1.49M of $2.4M · 2041': '$1.49M de $2.4M · 2041',
+          'Lake house': 'Casa del lago',
+          '$162K of $200K · 2027': '$162K de $200K · 2027',
+          Sabbatical: 'Año sabático',
+          '$24K of $60K · behind by $6K': '$24K de $60K · $6K por detrás',
+          'Rebalance suggested': 'Rebalanceo sugerido',
+          'Stocks are 6% above your target mix.': 'Las acciones están un 6% por encima de tu mezcla objetivo.',
+          'Your advisor': 'Tu asesora',
+          'Next review Thu, Dec 17 · 10:00': 'Próxima revisión jue 17 dic · 10:00',
+          Message: 'Mensaje',
+          'Message sent to Ana': 'Mensaje enviado a Ana',
+          Reschedule: 'Reprogramar',
+          'Review moved to Fri, Dec 18': 'Revisión movida al vie 18 dic',
+                    'Every component, held still': 'Cada componente, quieto',
+          Dark: 'Oscuro',
+          Light: 'Claro',
+          'Tokens in this mode': 'Tokens en este modo',
+          Type: 'Tipo',
+          'Stocks are 6% above your target mix. Rebalancing keeps your plan on track.':
+            'Las acciones están un 6% por encima de tu mezcla objetivo. Rebalancear mantiene tu plan al día.',
+          'VTI · 412.34 shares · synced 14:02': 'VTI · 412.34 acciones · sincronizado 14:02',
+          Buttons: 'Botones',
+          'View plan': 'Ver plan',
+          Cancel: 'Cancelar',
+          More: 'Más',
+          Disabled: 'Desactivado',
+          'View plan details': 'Ver detalles del plan',
+          Inputs: 'Campos',
+          'Monthly contribution': 'Aporte mensual',
+          'Moves on the 1st from High-yield savings.': 'Se transfiere el día 1 desde Ahorro de alto rendimiento.',
+          'Retirement age': 'Edad de jubilación',
+          'Pick an age between 55 and 75.': 'Elige una edad entre 55 y 75.',
+          Risk: 'Riesgo',
+          Moderate: 'Moderado',
+          Growth: 'Crecimiento',
+          Selection: 'Selección',
+          Month: 'Mes',
+          Year: 'Año',
+          'Index funds': 'Fondos indexados',
+          Bonds: 'Bonos',
+          'Real estate': 'Inmuebles',
+          'Auto-invest new cash': 'Invertir el efectivo nuevo',
+          'Round-ups to Sabbatical': 'Redondeos para el año sabático',
+          Ornament: 'Ornamento',
+          Chart: 'Gráfico',
+          Wallet: 'Billetera',
+          Status: 'Estado',
+          'On track': 'Al día',
+          Behind: 'Atrasado',
+          Overdue: 'Vencido',
+          Alerts: 'Alertas',
+          'New all-time high': 'Nuevo máximo histórico',
+          'Net worth passed $2.4M': 'Tu patrimonio neto superó $2.4M',
+          'Contribution invested': 'Aporte invertido',
+          '$2,500 into VTI and BND': '$2,500 en VTI y BND',
+          'Sync failed': 'Falló la sincronización',
+          'Reconnect Brennock Mortgage': 'Vuelve a conectar Brennock Mortgage',
+          Overlays: 'Superposiciones',
+          'Modal windows dim the environment; toasts fade in, nothing slides.': 'Las ventanas modales atenúan el entorno; los avisos aparecen con un fundido, nada se desliza.',
+          'Open window': 'Abrir ventana',
+          'Show toast': 'Mostrar aviso',
+          'Plan saved': 'Plan guardado',
+          'Add a contribution': 'Añadir un aporte',
+          Close: 'Cerrar',
+          Amount: 'Monto',
+          'From High-yield savings · $148,900 available': 'Desde Ahorro de alto rendimiento · $148,900 disponibles',
+          'Enter an amount up to $148,900.': 'Ingresa un monto de hasta $148,900.',
+          Repeat: 'Repetir',
+          'Every month on the 1st': 'Cada mes el día 1',
+          Once: 'Una vez',
+          'Invest automatically': 'Invertir automáticamente',
+          Schedule: 'Programar',
+        };
+        const ES_PATTERNS = [
+          [/^Net worth, (.+)$/, 'Patrimonio neto, $1'],
+          [/^(.+) a month scheduled for Retire at 58$/, '$1 al mes programados para Jubilarme a los 58'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const usd = (v) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => {
+          toastEl.textContent = m;
+          toastEl.classList.add('is-in');
+          clearTimeout(timer);
+          timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600);
+        };
+        document.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-toast]');
+          if (t) toast(t.dataset.toast);
+        });
+
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => {
+          el.style.setProperty('--reveal-index', String(i % 6));
+          io.observe(el);
+        });
+
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Segmented controls */
+        const walk = (seed, n, start, drift, vol) => {
+          let s = seed;
+          const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
+          const out = [start];
+          for (let i = 1; i < n; i += 1) out.push(out[i - 1] * (1 + drift + r() * vol));
+          return out;
+        };
+        const END = 2418960;
+        const ranges = {
+          '1M': { n: 30, seed: 3, drift: 0.0012, vol: 0.008, ticks: ['Nov 11', 'Nov 21', 'Dec 1', 'Dec 11'], delta: '+$31,240 · +1.3% this month' },
+          '6M': { n: 26, seed: 5, drift: 0.003, vol: 0.012, ticks: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], delta: '+$118,600 · +5.2% in 6 months' },
+          '1Y': { n: 52, seed: 9, drift: 0.0018, vol: 0.01, ticks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Dec'], delta: '+$214,380 · +9.7% this year' },
+          All: { n: 60, seed: 13, drift: 0.012, vol: 0.02, ticks: ['2016', '2018', '2020', '2022', '2024', '2026'], delta: '+$1.62M since 2016' },
+        };
+        function drawWorth(key) {
+          const r = ranges[key];
+          const raw = walk(r.seed, r.n, 1, r.drift, r.vol);
+          const k = END / raw[raw.length - 1];
+          const data = raw.map((v) => v * k);
+          const W = 900, H = 230, top = 10, bottom = 28;
+          const min = Math.min(...data) * 0.995, max = Math.max(...data) * 1.005;
+          const x = (i) => (i / (data.length - 1)) * W;
+          const y = (v) => top + (1 - (v - min) / (max - min)) * (H - top - bottom);
+          let svg = '';
+          for (let i = 0; i <= 3; i += 1) svg += `<line class="chart-grid" x1="0" x2="${W}" y1="${top + i * ((H - top - bottom) / 3)}" y2="${top + i * ((H - top - bottom) / 3)}" />`;
+          r.ticks.forEach((t, i) => (svg += `<text class="chart-axis" x="${(i / (r.ticks.length - 1)) * W}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === r.ticks.length - 1 ? 'end' : 'middle'}">${t}</text>`));
+          const line = data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+          svg += `<polygon class="chart-area" points="0,${H - bottom} ${line} ${W},${H - bottom}" /><polyline class="chart-line" points="${line}" /><circle class="chart-dot" cx="${x(data.length - 1) - 6}" cy="${y(data[data.length - 1])}" r="7" />`;
+          $('#worth-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Net worth, ${key}">${svg}</svg>`;
+          $('[data-delta]').textContent = r.delta;
+        }
+        drawWorth('1Y');
+        $$('[data-segmented]').forEach((g) =>
+          g.addEventListener('click', (e) => {
+            const seg = e.target.closest('.segment');
+            if (!seg) return;
+            const items = $$('.segment', g);
+            items.forEach((s) => s.setAttribute('aria-selected', String(s === seg)));
+            g.style.setProperty('--index', String(items.indexOf(seg)));
+            if (seg.dataset.range) drawWorth(seg.dataset.range);
+          }),
+        );
+        $$('[data-chips]').forEach((g) => g.addEventListener('click', (e) => {
+          const c = e.target.closest('.chip');
+          if (c) c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
+        }));
+
+        /* Modal window */
+        let last = null;
+        const open = (id) => {
+          const o = $(`#dialog-${id}`);
+          last = document.activeElement;
+          o.hidden = false;
+          requestAnimationFrame(() => o.classList.add('is-open'));
+          setTimeout(() => $('#c-amount').focus(), 60);
+        };
+        const close = (o) => {
+          o.classList.remove('is-open');
+          setTimeout(() => {
+            o.hidden = true;
+            last?.focus();
+          }, 400);
+        };
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => {
+          const o = $('.dialog-overlay.is-open');
+          if (e.key === 'Escape' && o) close(o);
+        });
+        const amount = $('#c-amount');
+        $('#dialog-contribute form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const v = Number(amount.value.replace(/[^0-9.]/g, '')) || 0;
+          const bad = v <= 0 || v > 148900;
+          amount.setAttribute('aria-invalid', String(bad));
+          $('#c-hint').className = bad ? 'field-error' : 'field-hint';
+          $('#c-hint').textContent = bad ? 'Enter an amount up to $148,900.' : 'From High-yield savings · $148,900 available';
+          if (bad) return amount.focus();
+          close($('#dialog-contribute'));
+          toast(`${usd(v)} a month scheduled for Retire at 58`);
+        });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'ring', 'active', 'clay', 'relief-light', 'relief-dark', 'hover-light', 'env-sky', 'env-horizon', 'env-ground', 'structure', 'success', 'warning', 'destructive', 'chart-1', 'chart-2', 'chart-3', 'chart-4'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        showView();
+      })();
+    </script>
+  </body>
+</html>

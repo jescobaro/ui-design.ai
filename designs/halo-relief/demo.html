@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cairn · Halo Relief demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100dvh; overflow-x: hidden; color: var(--foreground); }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .title { font-family: var(--font-display); font-size: clamp(32px, 5vw, 44px); line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; }
+      .section-title { font-family: var(--font-display); font-size: var(--type-h2-size); line-height: var(--type-h2-leading); font-weight: 800; letter-spacing: var(--type-h2-tracking); }
+      .ornament .lang-toggle { font-size: 13px; }
+      .ornament-sep { flex: none; width: 26px; height: 1px; margin: 4px 0; background: var(--border); }
+
+      /* Sign in and new password: one window in the room */
+      .auth { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; min-height: 100dvh; padding: 88px 20px 48px; box-sizing: border-box; }
+      .auth-tools { position: fixed; top: 20px; right: 20px; z-index: 100; }
+      .auth-scene { width: min(480px, 100%); }
+      .auth-window { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 40px 36px 34px; text-align: center; }
+      .auth-window .app-tile { width: 132px; height: 132px; margin-bottom: 26px; border-radius: 36px; }
+      .auth-window .spaced { margin-top: 12px; }
+      .auth-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; margin-top: 30px; text-align: left; }
+      .auth-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 8px; }
+      .auth-row .link { text-decoration-color: transparent; font-size: 15px; }
+      .auth-row .link:hover { text-decoration-color: currentColor; }
+      .auth-window .divider-label { width: 100%; margin: 30px 0 22px; }
+      .sign-in-options { display: flex; justify-content: center; gap: 20px; }
+      .auth-window .tagline { margin-top: 30px; }
+      .reset .checklist { margin: 4px 0 10px 6px; }
+      .back-link { margin-top: 24px; font-size: 15px; }
+      .error-text { margin: -4px 0 0 4px; }
+      .error-text:empty { display: none; }
+
+      /* App: ornament column and windows */
+      .stage { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 32px; max-width: 1320px; margin: 0 auto; padding: 40px 32px 72px; box-sizing: border-box; }
+      .side-ornament { position: sticky; top: 40px; z-index: 100; align-self: start; margin-top: 110px; }
+      .bottom-ornament { display: none; }
+      .screens { min-width: 0; }
+      .brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--foreground); font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
+      .brand .app-tile-sm { width: 52px; height: 52px; border-radius: 16px; }
+      .window > .title { margin-bottom: 24px; }
+
+      .home { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 8px 20px; padding: 26px; }
+      .hero-copy { display: grid; gap: 10px; align-content: start; }
+      .hero-copy .card-title { font-size: clamp(24px, 3.4vw, 30px); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; }
+      .hero-progress { display: grid; gap: 10px; max-width: 320px; margin-top: 8px; }
+      .hero-art { align-self: center; width: 100%; height: auto; filter: drop-shadow(0 14px 18px var(--glow)); }
+      .hero .btn-primary { grid-column: 1 / -1; margin-top: 16px; }
+      .quick-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 20px; }
+      .quick { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 16px; border-radius: var(--radius-md); color: var(--foreground); font-family: var(--font-display); font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer; }
+      .quick span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .quick:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+      .up-next { margin-top: 30px; }
+      .up-next .list { margin-top: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .side { display: grid; gap: 28px; padding-top: 28px; }
+      .goal-window { display: flex; align-items: center; gap: 18px; }
+      .goal-ring { position: relative; display: grid; place-items: center; }
+      .goal-ring .ring { width: 104px; height: 104px; }
+      .goal-ring b { position: absolute; font-family: var(--font-figure); font-size: 20px; font-weight: 800; }
+      .goal-window .card-title { margin-bottom: 4px; }
+      .fund .card-header { margin-bottom: 10px; }
+      .fund .amount { font-size: var(--type-figure-size); line-height: 1.1; }
+      .fund-progress { display: grid; gap: 8px; margin: 14px 0 20px; }
+
+      .explore-head { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+      .explore-tools { display: grid; gap: 20px; margin-bottom: 28px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+      .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+      .empty { padding: 32px 0; color: var(--muted-foreground); text-align: center; }
+
+      .profile-scene { max-width: 720px; margin: 0 auto; }
+      .profile { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; text-align: center; }
+      .profile-head { position: relative; width: 100%; }
+      .profile-head .btn-square { position: absolute; top: 50%; right: 0; transform: translateY(-50%); }
+      .edit-btn .field-divider { margin: 0 2px; }
+      .profile .stat-group { width: 100%; }
+      .profile .stat > .icon { color: var(--foreground); }
+      .profile .stat div { text-align: left; }
+      .activity { display: grid; gap: 16px; width: 100%; text-align: left; }
+
+      .settings { display: grid; gap: 18px; }
+      .settings .switch { justify-content: space-between; flex-direction: row-reverse; width: 100%; }
+      .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+      .dialog-head h2 { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+
+      /* UI kit */
+      .kit-intro { display: grid; gap: 10px; max-width: 64ch; margin-bottom: 26px; }
+      .kit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+      .kit .wide { grid-column: 1 / -1; }
+      .kit .card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+      .kit-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      .kit-tiles > .tile { align-self: start; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 38px; height: 38px; border: 1.5px solid var(--rim); border-radius: 12px; box-shadow: var(--shadow-sm); }
+      .token b { display: block; font-size: 13px; }
+      .token span { display: block; overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+      @media (max-width: 1100px) {
+        .home { grid-template-columns: minmax(0, 1fr); }
+        .side { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 0; }
+        .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 14px 12px 116px; }
+        .side-ornament { display: none; }
+        .bottom-ornament { position: fixed; bottom: 14px; left: 50%; z-index: 100; display: inline-flex; gap: 4px; padding: 6px; transform: translateX(-50%); }
+        .bottom-ornament .ornament-item { width: 44px; height: 44px; }
+        .bottom-ornament .ornament-sep { width: 1px; height: 26px; margin: 0 4px; }
+        .window { padding: 20px; border-radius: 32px; }
+        .window-grabber { width: 88px; margin-top: 12px; }
+        .title { font-size: 30px; }
+        .auth { padding: 76px 12px 32px; }
+        .auth-tools { top: 12px; right: 12px; }
+        .auth-window { padding: 28px 18px 24px; }
+        .auth-window .app-tile { width: 108px; height: 108px; border-radius: 30px; }
+        .sign-in-options { gap: 14px; }
+        .brand .app-tile-sm { width: 46px; height: 46px; border-radius: 14px; }
+        .side { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+        .hero { grid-template-columns: minmax(0, 1fr) 96px; padding: 18px; }
+        .quick-row { gap: 12px; }
+        .quick { gap: 10px; padding: 8px 10px; font-size: 14px; }
+        .quick .field-divider { display: none; }
+        .quick .icon-well { width: 36px; height: 36px; border-radius: 12px; }
+        .up-next .list { grid-template-columns: minmax(0, 1fr); }
+        .tiles { gap: 14px; }
+        .tile { padding: 12px; }
+        .tile-title { font-size: 15px; }
+        .tile .arrow-badge { width: 32px; height: 32px; }
+        .chips { gap: 10px; }
+        .chip { height: 42px; padding: 0 18px; }
+        .avatar-xl { width: 128px; height: 128px; font-size: 44px; }
+        .stat { gap: 10px; }
+        .stat > .icon { width: 28px; height: 28px; }
+        .list-row { gap: 12px; padding: 12px; }
+        .icon-square { width: 48px; height: 48px; }
+        .list-row-title { font-size: 16px; }
+        .list-row-meta { font-size: 14px; }
+        .kit { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+        .kit .card { padding: 18px; }
+        .kit-tiles { grid-template-columns: minmax(0, 1fr); }
+        .dialog { padding: 22px 18px; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="g-blue" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#9BE6FF" /><stop offset="1" stop-color="#2FA8E0" /></linearGradient>
+        <linearGradient id="g-deep" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#3A8FD6" /><stop offset="1" stop-color="#15407A" /></linearGradient>
+        <linearGradient id="g-light" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#D3F3FF" /><stop offset="1" stop-color="#7CCBF0" /></linearGradient>
+        <linearGradient id="g-glass" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.96" /><stop offset="1" stop-color="#CFE7F7" stop-opacity="0.9" /></linearGradient>
+        <linearGradient id="g-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55" /><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0" /></linearGradient>
+      </defs>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2.5" /></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M4 4l16 16" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 20z" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.6-4.6" /></symbol>
+      <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5.5C5 4 8.5 4 12 6c3.5-2 7-2 10-.5V20c-3-1.5-6.5-1.5-10 .5-3.5-2-7-2-10-.5z" /><path d="M12 6v14.5" /></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" /><path d="M14.5 5.5l3 3" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.2-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-bookmark-fill" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="8" cy="10" r="1" /><circle cx="12" cy="7.5" r="1" /><circle cx="16" cy="10" r="1" /><path d="M12 21a2 2 0 0 1 0-4h2a4 4 0 0 0 4-4" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01" /></symbol>
+      <symbol id="i-logo" viewBox="0 0 100 100">
+        <path transform="translate(30 1)" d="M50 0C64 10 66 30 48 42 38 49 30 52 26 64 10 54 4 38 18 28 30 20 50 18 50 0Z" fill="url(#g-glass)" stroke="#A8D4EE" stroke-width="1" />
+        <path transform="translate(19 17)" d="M50 0C64 10 66 30 48 42 38 49 30 52 26 64 10 54 4 38 18 28 30 20 50 18 50 0Z" fill="url(#g-blue)" />
+        <path transform="translate(8 33)" d="M50 0C64 10 66 30 48 42 38 49 30 52 26 64 10 54 4 38 18 28 30 20 50 18 50 0Z" fill="url(#g-deep)" />
+        <path transform="translate(19 17)" d="M50 0C64 10 66 30 48 42" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round" />
+        <path transform="translate(8 33)" d="M50 0C64 10 66 30 48 42" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="art-budget" viewBox="0 0 160 110">
+        <rect x="58" y="6" width="92" height="72" rx="12" fill="url(#g-deep)" />
+        <rect x="16" y="22" width="100" height="76" rx="12" fill="url(#g-glass)" />
+        <rect x="16" y="22" width="100" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.6" />
+        <circle cx="30" cy="31" r="4" fill="#3A9FE0" /><circle cx="42" cy="31" r="4" fill="#3A9FE0" /><circle cx="54" cy="31" r="4" fill="#3A9FE0" />
+        <rect x="28" y="52" width="26" height="30" rx="7" fill="url(#g-light)" />
+        <rect x="62" y="56" width="42" height="8" rx="4" fill="url(#g-blue)" />
+        <rect x="62" y="70" width="30" height="8" rx="4" fill="url(#g-light)" />
+      </symbol>
+      <symbol id="art-coins" viewBox="0 0 160 110">
+        <ellipse cx="66" cy="94" rx="40" ry="11" fill="url(#g-deep)" /><rect x="26" y="78" width="80" height="16" fill="url(#g-deep)" /><ellipse cx="66" cy="78" rx="40" ry="11" fill="url(#g-light)" />
+        <ellipse cx="70" cy="70" rx="40" ry="11" fill="url(#g-deep)" /><rect x="30" y="54" width="80" height="16" fill="url(#g-deep)" /><ellipse cx="70" cy="54" rx="40" ry="11" fill="url(#g-light)" />
+        <ellipse cx="64" cy="46" rx="40" ry="11" fill="url(#g-deep)" /><rect x="24" y="30" width="80" height="16" fill="url(#g-deep)" /><ellipse cx="64" cy="30" rx="40" ry="11" fill="url(#g-glass)" />
+        <circle cx="126" cy="30" r="22" fill="url(#g-blue)" /><circle cx="126" cy="30" r="15" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2.5" />
+        <path d="M130 22.5c-1.5-1.5-3.5-2-5.5-1.6-2.4.5-3.6 2.3-3 4.1.8 2.4 4.8 2.3 6.8 3.6 2.2 1.4 1.6 4.6-1.2 5.4-2.3.7-4.9 0-6.5-1.6M126 18v3M126 39v3" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="art-laptop" viewBox="0 0 160 110">
+        <rect x="34" y="8" width="96" height="68" rx="10" fill="url(#g-deep)" />
+        <rect x="42" y="16" width="80" height="52" rx="6" fill="url(#g-blue)" />
+        <path d="M50 56l16-14 12 8 18-20 16 10" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="112" cy="40" r="4.5" fill="#FFFFFF" />
+        <rect x="20" y="78" width="124" height="12" rx="6" fill="url(#g-glass)" />
+        <rect x="70" y="78" width="24" height="5" rx="2.5" fill="#9CCBE8" />
+      </symbol>
+      <symbol id="art-fx" viewBox="0 0 160 110">
+        <text x="20" y="96" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="108" font-weight="800" fill="url(#g-blue)">$</text>
+        <text x="80" y="98" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="78" font-weight="800" fill="url(#g-light)">€</text>
+      </symbol>
+      <symbol id="art-lesson" viewBox="0 0 200 160">
+        <g transform="translate(100 112) skewX(-18) scale(1 0.62)"><rect x="-62" y="-62" width="124" height="124" rx="26" fill="url(#g-glass)" fill-opacity="0.7" /></g>
+        <g transform="translate(100 96) skewX(-18) scale(1 0.62)"><rect x="-62" y="-62" width="124" height="124" rx="26" fill="url(#g-light)" fill-opacity="0.85" /></g>
+        <g transform="translate(104 66) rotate(-14)"><rect x="-48" y="-44" width="96" height="88" rx="24" fill="url(#g-blue)" /><rect x="-48" y="-44" width="96" height="88" rx="24" fill="url(#g-shine)" /><path d="M-12-18v36l30-18z" fill="#FFFFFF" fill-opacity="0.92" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" /></g>
+      </symbol>
+      <symbol id="art-lock" viewBox="0 0 100 100">
+        <path d="M30 46V32a20 20 0 0 1 38-8" fill="none" stroke="url(#g-glass)" stroke-width="10" stroke-linecap="round" />
+        <path d="M30 46V32a20 20 0 0 1 38-8" fill="none" stroke="#9CCBE8" stroke-width="2" stroke-linecap="round" />
+        <rect x="18" y="44" width="58" height="46" rx="14" fill="url(#g-blue)" />
+        <rect x="18" y="44" width="58" height="46" rx="14" fill="url(#g-shine)" />
+        <circle cx="47" cy="63" r="6" fill="#0E2F55" /><path d="M44 64h6l-1 12h-4z" fill="#0E2F55" />
+        <path d="M74 14l4-7M82 22l7-3M80 32h8" stroke="#3A8FD6" stroke-width="4" stroke-linecap="round" />
+      </symbol>
+    </svg>
+
+    <div class="environment" aria-hidden="true"><span></span><span></span></div>
+
+    <!-- Sign in -->
+    <main class="auth" data-view="login">
+      <nav class="ornament auth-tools" aria-label="Display">
+          <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+          <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+      </nav>
+      <div class="scene auth-scene reveal">
+        <section class="window auth-window" aria-labelledby="login-title">
+          <span class="app-tile" translate="no" aria-label="Cairn"><svg class="app-tile-art" aria-hidden="true"><use href="#i-logo" /></svg></span>
+          <h1 class="title" id="login-title">Welcome Back</h1>
+          <p class="spaced">Sign in to continue</p>
+          <form class="auth-form" novalidate data-login>
+            <label class="field-group"><svg class="icon"><use href="#i-user" /></svg><span class="field-divider"></span><input type="email" autocomplete="username" placeholder="Username or Email" aria-label="Username or Email" data-user /></label>
+            <label class="field-group"><svg class="icon"><use href="#i-lock" /></svg><span class="field-divider"></span><input type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" data-pass /><button class="field-action" type="button" aria-label="Show password" data-eye><svg class="icon"><use href="#i-eye-off" /></svg></button></label>
+            <span class="field-error error-text" data-login-error></span>
+            <div class="auth-row">
+              <label class="checkbox"><input type="checkbox" checked /><span class="checkbox-box"></span>Remember Me</label>
+              <a class="link" href="#reset">Forgot Password?</a>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Login<span class="btn-badge"><svg class="icon"><use href="#i-arrow" /></svg></span></button>
+          </form>
+          <p class="divider-label">Or continue with</p>
+          <div class="sign-in-options">
+            <button class="btn-square btn-square-lg" type="button" aria-label="Continue with a passkey" data-signin="passkey"><svg class="icon"><use href="#i-key" /></svg></button>
+            <button class="btn-square btn-square-lg" type="button" aria-label="Email me a sign-in link" data-signin="link"><svg class="icon"><use href="#i-mail" /></svg></button>
+            <button class="btn-square btn-square-lg" type="button" aria-label="Use my phone" data-signin="phone"><svg class="icon"><use href="#i-phone" /></svg></button>
+          </div>
+          <p class="spaced tagline">Learn · Save · Grow together</p>
+        </section>
+        <span class="window-grabber" aria-hidden="true"></span>
+      </div>
+    </main>
+
+    <!-- Set a new password -->
+    <main class="auth reset" data-view="reset" hidden>
+      <nav class="ornament auth-tools" aria-label="Display">
+          <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+          <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+      </nav>
+      <div class="scene auth-scene">
+        <section class="window auth-window" aria-labelledby="reset-title">
+          <span class="app-tile"><svg class="app-tile-art" aria-hidden="true"><use href="#art-lock" /></svg></span>
+          <h1 class="title" id="reset-title">Set a new password</h1>
+          <p class="spaced">For <span translate="no">sam@example.com</span></p>
+          <form class="auth-form" novalidate data-reset>
+            <label class="field-group"><svg class="icon"><use href="#i-lock" /></svg><span class="field-divider"></span><input type="password" autocomplete="new-password" placeholder="New password" aria-label="New password" data-new /><button class="field-action" type="button" aria-label="Show password" data-eye><svg class="icon"><use href="#i-eye" /></svg></button></label>
+            <label class="field-group"><svg class="icon"><use href="#i-lock" /></svg><span class="field-divider"></span><input type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password" data-confirm /><button class="field-action" type="button" aria-label="Show password" data-eye><svg class="icon"><use href="#i-eye" /></svg></button></label>
+            <ul class="checklist" aria-live="polite">
+              <li data-rule="length" data-met="false"><span class="check"><svg class="icon"><use href="#i-check" /></svg></span>At least 8 characters</li>
+              <li data-rule="number" data-met="false"><span class="check"><svg class="icon"><use href="#i-check" /></svg></span>One number</li>
+              <li data-rule="match" data-met="false"><span class="check"><svg class="icon"><use href="#i-check" /></svg></span>Both passwords match</li>
+            </ul>
+            <button class="btn btn-primary btn-block" type="submit" data-save disabled>Save password<span class="btn-badge"><svg class="icon"><use href="#i-arrow" /></svg></span></button>
+          </form>
+          <a class="link back-link" href="#login">Back to sign in</a>
+        </section>
+        <span class="window-grabber" aria-hidden="true"></span>
+      </div>
+    </main>
+
+    <!-- App: an ornament beside the windows -->
+    <div class="stage" data-view="app" hidden>
+      <nav class="ornament ornament-vertical side-ornament" aria-label="Main">
+        <a class="ornament-item" href="#home" data-nav="home" aria-label="Home"><svg class="icon"><use href="#i-home" /></svg></a>
+        <a class="ornament-item" href="#explore" data-nav="explore" aria-label="Explore"><svg class="icon"><use href="#i-search" /></svg></a>
+        <a class="ornament-item" href="#profile" data-nav="profile" aria-label="Profile"><svg class="icon"><use href="#i-user" /></svg></a>
+        <a class="ornament-item" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+        <span class="ornament-sep" aria-hidden="true"></span>
+        <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+      </nav>
+      <div class="screens">
+        <!-- Home -->
+        <section class="home" data-screen="home">
+          <div class="scene reveal">
+            <section class="window" aria-labelledby="home-title">
+              <header class="window-bar">
+                <a class="brand" href="#home" translate="no"><span class="app-tile app-tile-sm"><svg class="app-tile-art" aria-hidden="true"><use href="#i-logo" /></svg></span><span class="brand-name">Cairn</span></a>
+                <a class="avatar" href="#profile" translate="no" aria-label="Profile">SR</a>
+              </header>
+              <h1 class="title" id="home-title">Welcome back, <span translate="no">Sam</span></h1>
+              <article class="card hero" aria-labelledby="hero-title">
+                <div class="hero-copy">
+                  <p class="card-sub">Continue learning</p>
+                  <h2 class="card-title" id="hero-title" data-lesson-title>Saving on autopilot</h2>
+                  <div class="hero-progress">
+                    <span class="card-sub" data-lesson-pct>60% complete</span>
+                    <div class="progress" role="progressbar" aria-label="Course progress" aria-valuenow="60" style="--value: 60%" data-lesson-bar><span class="progress-fill"></span></div>
+                  </div>
+                </div>
+                <svg class="hero-art" viewBox="0 0 200 160" aria-hidden="true"><use href="#art-lesson" /></svg>
+                <button class="btn btn-primary btn-block" type="button" data-resume>Resume lesson<span class="btn-badge"><svg class="icon"><use href="#i-arrow" /></svg></span></button>
+              </article>
+              <div class="quick-row">
+                <a class="quick pillow" href="#profile"><span class="icon-well"><svg class="icon"><use href="#i-bookmark-fill" /></svg></span><span class="field-divider"></span><span>Saved</span></a>
+                <a class="quick pillow" href="#home" data-goal-link><span class="icon-well"><svg class="icon"><use href="#i-target" /></svg></span><span class="field-divider"></span><span>Daily goal</span></a>
+              </div>
+              <section class="up-next" aria-labelledby="next-title">
+                <h2 class="section-title" id="next-title">Up next</h2>
+                <ul class="list">
+                  <li><a class="list-row" href="#explore"><span class="icon-square"><svg class="icon"><use href="#i-play" /></svg></span><span><b class="list-row-title">Compound interest</b><span class="list-row-meta">Lesson 7 · 8 min</span></span><svg class="icon"><use href="#i-chevron" /></svg></a></li>
+                  <li><a class="list-row" href="#explore"><span class="icon-square"><svg class="icon"><use href="#i-bookmark-fill" /></svg></span><span><b class="list-row-title">Index funds, explained</b><span class="list-row-meta">Saved · 6 lessons</span></span><svg class="icon"><use href="#i-chevron" /></svg></a></li>
+                </ul>
+              </section>
+            </section>
+            <span class="window-grabber" aria-hidden="true"></span>
+          </div>
+          <div class="side">
+            <div class="scene reveal">
+              <section class="window window-side goal-window" id="goal" aria-labelledby="goal-title">
+                <div class="goal-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 67" data-goal-ring aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg><b data-goal-count translate="no">2/3</b></div>
+                <div>
+                  <h2 class="card-title" id="goal-title">Daily goal</h2>
+                  <p class="card-sub" data-goal-text>One more lesson keeps your 12-day streak.</p>
+                </div>
+              </section>
+              <span class="window-grabber" aria-hidden="true"></span>
+            </div>
+            <div class="scene reveal">
+              <section class="window window-side fund" aria-labelledby="fund-title">
+                <header class="card-header"><h2 class="card-title" id="fund-title">Emergency fund</h2><span class="badge" data-tone="success">On track</span></header>
+                <span class="amount" data-fund>$1,860<span class="amount-minor">.00</span></span>
+                <div class="fund-progress">
+                  <div class="progress" role="progressbar" aria-label="Emergency fund" aria-valuenow="62" style="--value: 62%" data-fund-bar><span class="progress-fill"></span></div>
+                  <span class="card-sub" data-fund-text>62% of $3,000.00 · 3 months of rent</span>
+                </div>
+                <button class="btn btn-sm" type="button" data-add-fund>Add $50.00</button>
+              </section>
+              <span class="window-grabber" aria-hidden="true"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Explore -->
+        <section data-screen="explore" hidden>
+          <div class="scene">
+            <section class="window" aria-labelledby="explore-title">
+              <header class="explore-head">
+                <span class="app-tile app-tile-sm" translate="no"><svg class="app-tile-art" aria-hidden="true"><use href="#i-logo" /></svg></span>
+                <h1 class="title" id="explore-title">Explore</h1>
+              </header>
+              <div class="explore-tools">
+                <label class="field-group"><svg class="icon"><use href="#i-search" /></svg><span class="field-divider"></span><input type="search" placeholder="Search courses" aria-label="Search courses" data-course-search /></label>
+                <div class="chips" role="group" aria-label="Course topic">
+                  <button class="chip" type="button" aria-pressed="true" data-topic="all">All</button>
+                  <button class="chip" type="button" aria-pressed="false" data-topic="budgeting">Budgeting</button>
+                  <button class="chip" type="button" aria-pressed="false" data-topic="investing">Investing</button>
+                </div>
+              </div>
+              <div class="tiles" data-tiles></div>
+              <p class="empty" data-tiles-empty hidden>No courses match your search.</p>
+            </section>
+            <span class="window-grabber" aria-hidden="true"></span>
+          </div>
+        </section>
+
+        <!-- Profile -->
+        <section data-screen="profile" hidden>
+          <div class="scene profile-scene">
+            <section class="window profile" aria-labelledby="profile-title">
+              <div class="profile-head">
+                <h1 class="title" id="profile-title">Profile</h1>
+                <button class="btn-square" type="button" aria-label="Settings" data-open-settings><svg class="icon"><use href="#i-gear" /></svg></button>
+              </div>
+              <span class="avatar avatar-xl" translate="no">SR</span>
+              <h2 class="title" style="font-size: clamp(28px, 5vw, 36px)" translate="no">Sam Rivera</h2>
+              <button class="btn edit-btn" type="button" data-toast="Profile editing opens in the next release"><svg class="icon"><use href="#i-pencil" /></svg><span class="field-divider"></span>Edit profile</button>
+              <div class="stat-group">
+                <div class="stat"><svg class="icon"><use href="#i-book" /></svg><div><b class="stat-value">12</b><span class="stat-label">Courses</span></div></div>
+                <div class="stat"><svg class="icon"><use href="#i-bookmark" /></svg><div><b class="stat-value">28</b><span class="stat-label">Saved</span></div></div>
+              </div>
+              <section class="activity" aria-labelledby="activity-title">
+                <h2 class="section-title" id="activity-title">Recent activity</h2>
+                <a class="list-row" href="#home"><span class="icon-square"><svg class="icon"><use href="#i-play" /></svg></span><span><b class="list-row-title" data-activity-title>Saving on autopilot</b><span class="list-row-meta" data-activity-meta>Continue · 60% complete</span></span><svg class="icon"><use href="#i-chevron" /></svg></a>
+                <a class="list-row" href="#explore"><span class="icon-square"><svg class="icon"><use href="#i-bookmark-fill" /></svg></span><span><b class="list-row-title">Budget basics</b><span class="list-row-meta">Saved · 10 lessons</span></span><svg class="icon"><use href="#i-chevron" /></svg></a>
+              </section>
+            </section>
+            <span class="window-grabber" aria-hidden="true"></span>
+          </div>
+        </section>
+
+        <!-- UI kit -->
+        <section data-screen="kit" hidden>
+          <div class="scene">
+            <section class="window" aria-labelledby="kit-title">
+              <header class="window-bar">
+                <span class="brand" translate="no"><span class="app-tile app-tile-sm"><svg class="app-tile-art" aria-hidden="true"><use href="#i-logo" /></svg></span><span class="brand-name">Halo Relief · UI kit</span></span>
+              </header>
+              <div class="kit-intro">
+                <h1 class="title" id="kit-title">Halo pillows, standing still in clay</h1>
+                <p class="muted">Rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+              </div>
+            <div class="kit">
+              <section class="card wide">
+                <div class="row"><h2 class="card-title">Tokens in this mode</h2><span class="badge" data-mode-label>Light</span></div>
+                <div class="swatches" data-tokens></div>
+              </section>
+              <section class="card">
+                <h2 class="card-title">Buttons</h2>
+                <button class="btn btn-primary btn-block" type="button" data-toast="Password saved">Save password<span class="btn-badge"><svg class="icon"><use href="#i-arrow" /></svg></span></button>
+                <div class="kit-row">
+                  <button class="btn" type="button"><svg class="icon"><use href="#i-pencil" /></svg><span class="field-divider"></span>Edit profile</button>
+                  <button class="btn btn-primary btn-sm" type="button">Resume</button>
+                  <button class="btn btn-ghost btn-sm" type="button">Cancel</button>
+                  <button class="btn btn-sm" type="button" disabled>Disabled</button>
+                </div>
+                <div class="kit-row">
+                  <button class="btn-square" type="button" aria-label="Settings"><svg class="icon"><use href="#i-gear" /></svg></button>
+                  <span class="arrow-badge"><svg class="icon"><use href="#i-arrow" /></svg></span>
+                  <span class="icon-square"><svg class="icon"><use href="#i-play" /></svg></span>
+                  <span class="icon-well"><svg class="icon"><use href="#i-target" /></svg></span>
+                  <a class="link" href="#kit">Forgot Password?</a>
+                </div>
+              </section>
+              <section class="card">
+                <h2 class="card-title">Fields</h2>
+                <label class="field-group"><svg class="icon"><use href="#i-user" /></svg><span class="field-divider"></span><input placeholder="Username or Email" aria-label="Username or Email" /></label>
+                <label class="field-group"><svg class="icon"><use href="#i-lock" /></svg><span class="field-divider"></span><input type="password" value="hunter" aria-invalid="true" aria-label="Password" /><button class="field-action" type="button" aria-label="Show password"><svg class="icon"><use href="#i-eye" /></svg></button></label>
+                <span class="field-error">Use at least 8 characters.</span>
+                <label class="checkbox"><input type="checkbox" checked /><span class="checkbox-box"></span>Remember Me</label>
+                <ul class="checklist">
+                  <li data-met="true"><span class="check"><svg class="icon"><use href="#i-check" /></svg></span>At least 8 characters</li>
+                  <li data-met="false"><span class="check"><svg class="icon"><use href="#i-check" /></svg></span>One number</li>
+                </ul>
+              </section>
+              <section class="card">
+                <h2 class="card-title">Selection</h2>
+                <div class="kit-row" data-kit-chips>
+                  <button class="chip" type="button" aria-pressed="true">All</button>
+                  <button class="chip" type="button" aria-pressed="false">Budgeting</button>
+                  <button class="chip" type="button" aria-pressed="false">Investing</button>
+                </div>
+                <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Daily reminder</label>
+                <nav class="ornament" aria-label="Kit navigation" style="justify-self: start">
+                  <a class="ornament-item" href="#kit" aria-label="Home"><svg class="icon"><use href="#i-home" /></svg></a>
+                  <a class="ornament-item" href="#kit" aria-current="page" aria-label="Explore"><svg class="icon"><use href="#i-search" /></svg></a>
+                  <a class="ornament-item" href="#kit" aria-label="Profile"><svg class="icon"><use href="#i-user" /></svg></a>
+                </nav>
+                <p class="divider-label">Or continue with</p>
+              </section>
+              <section class="card">
+                <h2 class="card-title">Data</h2>
+                <div class="stat-group">
+                  <div class="stat"><svg class="icon"><use href="#i-book" /></svg><div><b class="stat-value">12</b><span class="stat-label">Courses</span></div></div>
+                  <div class="stat"><svg class="icon"><use href="#i-bookmark" /></svg><div><b class="stat-value">28</b><span class="stat-label">Saved</span></div></div>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Kit progress" aria-valuenow="60" style="--value: 60%"><span class="progress-fill"></span></div>
+                <div class="kit-row">
+                  <svg class="ring" viewBox="0 0 120 120" style="--value: 67" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg>
+                  <span class="avatar" translate="no">SR</span>
+                  <span class="amount" style="font-size: 32px">$1,860<span class="amount-minor">.00</span></span>
+                </div>
+                <div class="kit-row">
+                  <span class="badge">Draft</span>
+                  <span class="badge" data-tone="primary">New</span>
+                  <span class="badge" data-tone="success">On track</span>
+                  <span class="badge" data-tone="warning">Streak at risk</span>
+                  <span class="badge" data-tone="destructive">Failed</span>
+                </div>
+              </section>
+              <section class="card wide">
+                <h2 class="card-title">Tiles &amp; rows</h2>
+                <div class="kit-tiles">
+                  <a class="tile" href="#kit"><svg class="tile-art" viewBox="0 0 160 110" aria-hidden="true"><use href="#art-budget" /></svg><span class="tile-foot"><b class="tile-title">Budget basics</b><span class="arrow-badge"><svg class="icon"><use href="#i-arrow" /></svg></span></span></a>
+                  <div style="display: grid; gap: 16px; align-content: start">
+                    <a class="list-row" href="#kit"><span class="icon-square"><svg class="icon"><use href="#i-play" /></svg></span><span><b class="list-row-title">Saving on autopilot</b><span class="list-row-meta">Continue · 60% complete</span></span><svg class="icon"><use href="#i-chevron" /></svg></a>
+                    <div class="alert" data-tone="success" role="status"><span class="alert-icon"><svg class="icon"><use href="#i-check" /></svg></span><div class="alert-body"><b>Password saved</b><span>Use it the next time you sign in.</span></div></div>
+                    <div class="alert" data-tone="warning" role="status"><span class="alert-icon"><svg class="icon"><use href="#i-alert" /></svg></span><div class="alert-body"><b>Streak at risk</b><span>One lesson before midnight keeps it going.</span></div></div>
+                    <div class="kit-row"><button class="btn btn-sm" type="button" data-open-settings>Open dialog</button><button class="btn btn-sm" type="button" data-toast="Lesson saved">Show toast</button><span class="skeleton" style="width: 120px; height: 14px"></span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+            </section>
+            <span class="window-grabber" aria-hidden="true"></span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <nav class="ornament bottom-ornament" aria-label="Main" data-bottom-nav hidden>
+      <a class="ornament-item" href="#home" data-nav="home" aria-label="Home"><svg class="icon"><use href="#i-home" /></svg></a>
+      <a class="ornament-item" href="#explore" data-nav="explore" aria-label="Explore"><svg class="icon"><use href="#i-search" /></svg></a>
+      <a class="ornament-item" href="#profile" data-nav="profile" aria-label="Profile"><svg class="icon"><use href="#i-user" /></svg></a>
+      <a class="ornament-item" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+      <span class="ornament-sep" aria-hidden="true"></span>
+      <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+      <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+    </nav>
+
+    <div class="dialog-overlay" hidden data-settings>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="dialog-head">
+          <h2 id="settings-title">Settings</h2>
+          <button class="btn-square" type="button" aria-label="Close" data-close style="width: 44px; height: 44px; border-radius: 14px"><svg class="icon icon-sm"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="settings">
+          <label class="switch"><input type="checkbox" role="switch" checked data-setting="Daily reminder" /><span class="switch-track"></span>Daily reminder at 8:00 PM</label>
+          <label class="switch"><input type="checkbox" role="switch" checked data-setting="Round-ups" /><span class="switch-track"></span>Round-ups to Emergency fund</label>
+          <label class="switch"><input type="checkbox" role="switch" data-setting="Weekly summary" /><span class="switch-track"></span>Weekly summary by email</label>
+          <button class="btn btn-block" type="button" data-sign-out>Sign out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Cairn · Halo Relief demo': 'Cairn · demo de Halo Relief',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Welcome Back': 'Bienvenido de nuevo',
+          'Sign in to continue': 'Inicia sesión para continuar',
+          'Username or Email': 'Usuario o correo',
+          Password: 'Contraseña',
+          'Show password': 'Mostrar contraseña',
+          'Hide password': 'Ocultar contraseña',
+          'Remember Me': 'Recordarme',
+          'Forgot Password?': '¿Olvidaste tu contraseña?',
+          Login: 'Entrar',
+          'Or continue with': 'O continúa con',
+          'Continue with a passkey': 'Continuar con una llave de acceso',
+          'Email me a sign-in link': 'Envíame un enlace de acceso',
+          'Use my phone': 'Usar mi teléfono',
+          'Signed in with your passkey': 'Sesión iniciada con tu llave de acceso',
+          'Sign-in link sent to your email': 'Te enviamos un enlace de acceso por correo',
+          'Signed in from your phone': 'Sesión iniciada desde tu teléfono',
+          'Learn · Save · Grow together': 'Aprende · Ahorra · Crece en equipo',
+          'Enter your username or email.': 'Escribe tu usuario o correo.',
+          'Enter your password.': 'Escribe tu contraseña.',
+          'Signed in as Sam': 'Sesión iniciada como Sam',
+          Display: 'Pantalla',
+          'UI kit': 'Kit de UI',
+          'Set a new password': 'Crea una contraseña nueva',
+          For: 'Para',
+          'New password': 'Contraseña nueva',
+          'Confirm password': 'Confirmar contraseña',
+          'At least 8 characters': 'Al menos 8 caracteres',
+          'One number': 'Un número',
+          'Both passwords match': 'Las dos contraseñas coinciden',
+          'Save password': 'Guardar contraseña',
+          'Back to sign in': 'Volver a iniciar sesión',
+          'Password saved. Sign in with your new password.': 'Contraseña guardada. Inicia sesión con la nueva.',
+          Profile: 'Perfil',
+          'Welcome back,': 'Hola de nuevo,',
+          'Continue learning': 'Sigue aprendiendo',
+          'Saving on autopilot': 'Ahorro en piloto automático',
+          'Investing fundamentals': 'Fundamentos de inversión',
+          'Course progress': 'Progreso del curso',
+          'Course complete': 'Curso completado',
+          'Course complete. Pick a new one in Explore.': 'Curso completado. Elige otro en Explorar.',
+          'Resume lesson': 'Retomar lección',
+          Saved: 'Guardados',
+          'Daily goal': 'Meta diaria',
+          'One more lesson keeps your 12-day streak.': 'Una lección más mantiene tu racha de 12 días.',
+          'Goal reached. Your streak is now 13 days.': 'Meta cumplida. Tu racha ya es de 13 días.',
+          'Emergency fund': 'Fondo de emergencia',
+          'On track': 'Al día',
+          'Add $50.00': 'Añadir $50.00',
+          'Up next': 'A continuación',
+          'Compound interest': 'Interés compuesto',
+          'Risk and return': 'Riesgo y rentabilidad',
+          'Index funds': 'Fondos indexados',
+          'Fees that matter': 'Comisiones que importan',
+          'Lesson 7 · 8 min': 'Lección 7 · 8 min',
+          'Index funds, explained': 'Fondos indexados, explicados',
+          'Saved · 6 lessons': 'Guardado · 6 lecciones',
+          'Saved · 10 lessons': 'Guardado · 10 lecciones',
+          Explore: 'Explorar',
+          'Search courses': 'Buscar cursos',
+          'Course topic': 'Tema del curso',
+          All: 'Todos',
+          Budgeting: 'Presupuesto',
+          Investing: 'Inversión',
+          'Budget basics': 'Presupuesto básico',
+          'Saving habits': 'Hábitos de ahorro',
+          'Investing 101': 'Inversión 101',
+          'Global money': 'Dinero global',
+          'No courses match your search.': 'Ningún curso coincide con tu búsqueda.',
+          Settings: 'Ajustes',
+          'Edit profile': 'Editar perfil',
+          'Profile editing opens in the next release': 'La edición del perfil llega en la próxima versión',
+          Courses: 'Cursos',
+          'Recent activity': 'Actividad reciente',
+          Completed: 'Completado',
+          Home: 'Inicio',
+          Main: 'Principal',
+          Close: 'Cerrar',
+          'Daily reminder at 8:00 PM': 'Recordatorio diario a las 8:00 PM',
+          'Round-ups to Emergency fund': 'Redondeos al fondo de emergencia',
+          'Weekly summary by email': 'Resumen semanal por correo',
+          'Sign out': 'Cerrar sesión',
+          'Signed out': 'Sesión cerrada',
+          'Halo pillows, standing still in clay': 'Almohadas Halo, quietas en arcilla',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see both modes.': 'Renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Light: 'Claro',
+          Dark: 'Oscuro',
+          Buttons: 'Botones',
+          'Password saved': 'Contraseña guardada',
+          Resume: 'Retomar',
+          Cancel: 'Cancelar',
+          Disabled: 'Desactivado',
+          Fields: 'Campos',
+          'Use at least 8 characters.': 'Usa al menos 8 caracteres.',
+          Selection: 'Selección',
+          'Daily reminder': 'Recordatorio diario',
+          'Kit navigation': 'Navegación del kit',
+          Data: 'Datos',
+          'Kit progress': 'Progreso del kit',
+          Draft: 'Borrador',
+          New: 'Nuevo',
+          'Streak at risk': 'Racha en riesgo',
+          Failed: 'Fallido',
+          'Tiles & rows': 'Mosaicos y filas',
+          'Use it the next time you sign in.': 'Úsala la próxima vez que inicies sesión.',
+          'One lesson before midnight keeps it going.': 'Una lección antes de medianoche la mantiene.',
+          'Open dialog': 'Abrir diálogo',
+          'Show toast': 'Mostrar aviso',
+          'Lesson saved': 'Lección guardada',
+        };
+        const ES_PATTERNS = [
+          [/^(\d+)% complete$/, '$1% completado'],
+          [/^Continue · (\d+)% complete$/, 'Continuar · $1% completado'],
+          [/^(\d+)% of \$3,000\.00 · 3 months of rent$/, '$1% de $3,000.00 · 3 meses de alquiler'],
+          [/^Lesson complete: (.+)$/, (_, n) => `Lección completada: ${ES[n] ?? n}`],
+          [/^Opening (.+)$/, (_, n) => `Abriendo ${ES[n] ?? n}`],
+          [/^(\$[\d,.]+) moved to Emergency fund$/, '$1 movidos al fondo de emergencia'],
+          [/^Daily reminder (on|off)$/, (_, s) => `Recordatorio diario ${s === 'on' ? 'activado' : 'desactivado'}`],
+          [/^Round-ups (on|off)$/, (_, s) => `Redondeos ${s === 'on' ? 'activados' : 'desactivados'}`],
+          [/^Weekly summary (on|off)$/, (_, s) => `Resumen semanal ${s === 'on' ? 'activado' : 'desactivado'}`],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const usd = (v) => `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const el = e.target.closest('[data-toast]'); if (el) { e.preventDefault(); toast(el.dataset.toast); } });
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => { el.style.setProperty('--reveal-index', String(i % 6)); io.observe(el); });
+
+        /* Routing: #reset, #home, #explore, #profile, #kit; anything else is the sign-in screen */
+        const SCREENS = ['home', 'explore', 'profile', 'kit'];
+        const showView = () => {
+          const hash = location.hash.slice(1);
+          const view = hash === 'reset' ? 'reset' : SCREENS.includes(hash) ? 'app' : 'login';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $('[data-bottom-nav]').hidden = view !== 'app';
+          if (view === 'app') {
+            $$('[data-screen]').forEach((el) => (el.hidden = el.dataset.screen !== hash));
+            $$('[data-nav]').forEach((a) => (a.dataset.nav === hash ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          }
+          if (hash === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Password visibility */
+        $$('[data-eye]').forEach((b) => b.addEventListener('click', () => {
+          const input = b.parentElement.querySelector('input');
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          b.querySelector('use').setAttribute('href', show ? '#i-eye' : '#i-eye-off');
+        }));
+
+        /* Sign in */
+        $('[data-login]').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const user = $('[data-user]'), pass = $('[data-pass]');
+          const badUser = !user.value.trim(), badPass = !pass.value;
+          user.setAttribute('aria-invalid', String(badUser));
+          pass.setAttribute('aria-invalid', String(badPass));
+          $('[data-login-error]').textContent = badUser ? 'Enter your username or email.' : badPass ? 'Enter your password.' : '';
+          if (badUser) return user.focus();
+          if (badPass) return pass.focus();
+          location.hash = '#home';
+          toast('Signed in as Sam');
+        });
+        const SIGN_IN = { passkey: 'Signed in with your passkey', link: 'Sign-in link sent to your email', phone: 'Signed in from your phone' };
+        $$('[data-signin]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.signin !== 'link') location.hash = '#home'; toast(SIGN_IN[b.dataset.signin]); }));
+
+        /* New password */
+        const pw = $('[data-new]'), confirmPw = $('[data-confirm]');
+        const checkRules = () => {
+          const rules = { length: pw.value.length >= 8, number: /\d/.test(pw.value), match: pw.value.length > 0 && pw.value === confirmPw.value };
+          Object.entries(rules).forEach(([k, ok]) => ($(`[data-rule="${k}"]`).dataset.met = String(ok)));
+          $('[data-save]').disabled = !Object.values(rules).every(Boolean);
+        };
+        pw.addEventListener('input', checkRules);
+        confirmPw.addEventListener('input', checkRules);
+        $('[data-reset]').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if ($('[data-save]').disabled) return;
+          pw.value = confirmPw.value = '';
+          checkRules();
+          location.hash = '#login';
+          toast('Password saved. Sign in with your new password.');
+        });
+
+        /* Home */
+        const LESSONS = ['Compound interest', 'Risk and return', 'Index funds', 'Fees that matter'];
+        let pct = 60;
+        let lesson = 0;
+        let goalDone = 2;
+        const renderLesson = () => {
+          $('[data-lesson-pct]').textContent = pct >= 100 ? 'Course complete' : `${pct}% complete`;
+          $('[data-lesson-bar]').style.setProperty('--value', `${pct}%`);
+          $('[data-lesson-bar]').setAttribute('aria-valuenow', String(pct));
+          $('[data-activity-meta]').textContent = pct >= 100 ? 'Completed' : `Continue · ${pct}% complete`;
+          $('[data-goal-ring]').style.setProperty('--value', String(Math.round((Math.min(goalDone, 3) / 3) * 100)));
+          $('[data-goal-count]').textContent = `${Math.min(goalDone, 3)}/3`;
+          $('[data-goal-text]').textContent = goalDone >= 3 ? 'Goal reached. Your streak is now 13 days.' : 'One more lesson keeps your 12-day streak.';
+        };
+        $('[data-resume]').addEventListener('click', () => {
+          if (pct >= 100) return toast('Course complete. Pick a new one in Explore.');
+          pct = Math.min(100, pct + 10);
+          goalDone += 1;
+          toast(`Lesson complete: ${LESSONS[lesson % LESSONS.length]}`);
+          lesson += 1;
+          renderLesson();
+        });
+        $('[data-goal-link]').addEventListener('click', (e) => { e.preventDefault(); $('#goal').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+        let fund = 1860;
+        $('[data-add-fund]').addEventListener('click', () => {
+          fund = Math.min(3000, fund + 50);
+          const [whole, cents] = usd(fund).split('.');
+          $('[data-fund]').innerHTML = `${whole}<span class="amount-minor">.${cents}</span>`;
+          const p = Math.round((fund / 3000) * 100);
+          $('[data-fund-bar]').style.setProperty('--value', `${p}%`);
+          $('[data-fund-text]').textContent = `${p}% of $3,000.00 · 3 months of rent`;
+          toast(`${usd(50)} moved to Emergency fund`);
+        });
+
+        /* Explore */
+        const COURSES = [
+          { title: 'Budget basics', topic: 'budgeting', art: 'art-budget' },
+          { title: 'Saving habits', topic: 'budgeting', art: 'art-coins' },
+          { title: 'Investing 101', topic: 'investing', art: 'art-laptop' },
+          { title: 'Global money', topic: 'investing', art: 'art-fx' },
+        ];
+        let topic = 'all';
+        let query = '';
+        const renderTiles = () => {
+          const rows = COURSES.filter((c) => (topic === 'all' || c.topic === topic) && c.title.toLowerCase().includes(query));
+          $('[data-tiles]').innerHTML = rows.map((c) => `<a class="tile" href="#explore" data-course="${c.title}"><svg class="tile-art" viewBox="0 0 160 110" aria-hidden="true"><use href="#${c.art}" /></svg><span class="tile-foot"><b class="tile-title">${c.title}</b><span class="arrow-badge"><svg class="icon"><use href="#i-arrow" /></svg></span></span></a>`).join('');
+          $('[data-tiles-empty]').hidden = rows.length > 0;
+        };
+        $$('[data-topic]').forEach((b) => b.addEventListener('click', () => {
+          topic = b.dataset.topic;
+          $$('[data-topic]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          renderTiles();
+        }));
+        $('[data-course-search]').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderTiles(); });
+        $('[data-tiles]').addEventListener('click', (e) => {
+          const t = e.target.closest('[data-course]');
+          if (!t) return;
+          e.preventDefault();
+          toast(`Opening ${t.dataset.course}`);
+        });
+
+        /* Settings dialog */
+        const overlay = $('[data-settings]');
+        let lastFocus = null;
+        const openSettings = () => { lastFocus = document.activeElement; overlay.hidden = false; requestAnimationFrame(() => overlay.classList.add('is-open')); $('[data-close]', overlay).focus(); };
+        const closeSettings = () => { overlay.classList.remove('is-open'); setTimeout(() => (overlay.hidden = true), 300); lastFocus?.focus(); };
+        $$('[data-open-settings]').forEach((b) => b.addEventListener('click', openSettings));
+        $('[data-close]', overlay).addEventListener('click', closeSettings);
+        overlay.addEventListener('click', (e) => e.target === overlay && closeSettings());
+        document.addEventListener('keydown', (e) => e.key === 'Escape' && !overlay.hidden && closeSettings());
+        $$('[data-setting]').forEach((s) => s.addEventListener('change', () => toast(`${s.dataset.setting} ${s.checked ? 'on' : 'off'}`)));
+        $('[data-sign-out]').addEventListener('click', () => { closeSettings(); if (location.hash !== '#kit') location.hash = '#login'; toast('Signed out'); });
+
+        /* UI kit */
+        $('[data-kit-chips]').addEventListener('click', (e) => {
+          const c = e.target.closest('.chip');
+          if (!c) return;
+          $$('.chip', e.currentTarget).forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+        });
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'primary-foreground', 'accent', 'border', 'ring', 'success', 'warning', 'destructive', 'halo-1', 'halo-2', 'brand-text', 'glow', 'shade', 'rim', 'clay', 'env-sky', 'env-horizon', 'env-ground', 'structure', 'chart-1', 'chart-2', 'chart-3'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        renderLesson();
+        renderTiles();
+        showView();
+      })();
+    </script>
+  </body>
+</html>

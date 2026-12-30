@@ -1,0 +1,927 @@
+/* Midnight Gallery, components.css
+ * Component recipes for designs/midnight-gallery. Load after tokens.css.
+ * Flat by design: surfaces step in color, only the nav is glass. Tokens only.
+ */
+
+/* ==========================================================================
+   Atmosphere
+   <section class="atmosphere"><h1 class="display atmosphere-reveal">Plan for the <em>long run</em></h1></section>  <!-- the hero only; keep text 140px+ above the bottom edge, where the sky turns pale -->
+   ========================================================================== */
+.atmosphere {
+  --foreground: var(--structure-foreground);
+  --muted-foreground: var(--structure-foreground);
+  --primary: var(--structure-foreground);
+  --primary-foreground: var(--structure);
+  --ring: var(--structure-foreground);
+  --abyss: var(--sky-1);
+  --accent: color-mix(in oklab, var(--structure-foreground) 18%, transparent);
+  --glass: color-mix(in oklab, var(--structure-foreground) 10%, transparent);
+  --glass-edge: color-mix(in oklab, var(--structure-foreground) 22%, transparent);
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 200px at 30% 100%, color-mix(in oklab, var(--structure-foreground) 16%, transparent), transparent 70%),
+    radial-gradient(45% 180px at 78% 100%, color-mix(in oklab, var(--structure-foreground) 12%, transparent), transparent 70%),
+    linear-gradient(to top, var(--sky-3) 0, var(--sky-2) 220px, var(--sky-1) 85%);
+  color: var(--foreground);
+}
+.atmosphere-reveal {
+  animation: atmosphere-in 2.5s cubic-bezier(0.455, 0.03, 0.515, 0.955) both;
+}
+@keyframes atmosphere-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ==========================================================================
+   Display headline
+   <h1 class="display">Simplify <em>your money</em></h1>  <!-- serif 300, one italic word; display-sm for 80px -->
+   ========================================================================== */
+.display,
+.display-sm {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 300;
+  color: inherit;
+}
+.display {
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+  letter-spacing: var(--type-display-tracking);
+}
+.display-sm {
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-leading);
+  letter-spacing: var(--type-h1-tracking);
+}
+.display em,
+.display-sm em,
+.heading em {
+  font-style: italic;
+}
+.heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-leading);
+  font-weight: 300;
+  letter-spacing: var(--type-h2-tracking);
+}
+.subhead {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 300;
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Icon
+   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow" /></svg>  <!-- monoline, 1.5px -->
+   ========================================================================== */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-sm {
+  width: 16px;
+  height: 16px;
+}
+
+/* ==========================================================================
+   Card
+   <article class="card"><header class="card-header"><h3 class="card-title">Net worth</h3>…</header>…</article>  <!-- graphite, flat, 16px -->
+   ========================================================================== */
+.card {
+  position: relative;
+  background: var(--card);
+  color: var(--card-foreground);
+  border-radius: var(--radius-md);
+  padding: 32px;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.card-interactive:hover {
+  background: var(--accent);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+/* ==========================================================================
+   Category tile
+   <article class="tile" data-tone="iris"><h3 class="tile-title">Investing</h3><p>…</p></article>  <!-- iris · cyan · pale · deep · orchid · periwinkle -->
+   ========================================================================== */
+.tile {
+  --tile: var(--tile-iris);
+  --tile-text: var(--tile-ink);
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 24px;
+  min-height: 240px;
+  padding: 32px;
+  border-radius: var(--radius-lg);
+  background: var(--tile);
+  color: var(--tile-text);
+  transition: filter var(--duration-fast) var(--ease-standard);
+}
+.tile:hover {
+  filter: brightness(1.05);
+}
+.tile[data-tone="cyan"] {
+  --tile: var(--tile-cyan);
+}
+.tile[data-tone="pale"] {
+  --tile: var(--tile-pale);
+}
+.tile[data-tone="deep"] {
+  --tile: var(--tile-deep);
+  --tile-text: #FFFFFF;
+}
+.tile[data-tone="orchid"] {
+  --tile: var(--tile-orchid);
+}
+.tile[data-tone="periwinkle"] {
+  --tile: var(--tile-periwinkle);
+}
+.tile-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-leading);
+  font-weight: 300;
+}
+.tile p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Inverted card
+   <article class="card-inverted"><p class="heading">$1.2M by 2041</p>…</article>  <!-- silver; one or two per page -->
+   ========================================================================== */
+.card-inverted {
+  padding: 32px;
+  border-radius: var(--radius-lg);
+  background: var(--silver);
+  color: var(--silver-foreground);
+}
+
+/* ==========================================================================
+   Structure surface
+   <section class="surface-structure">…</section>  <!-- graphite band (dark) or ink panel (light) -->
+   ========================================================================== */
+.surface-structure {
+  --foreground: var(--structure-foreground);
+  --muted-foreground: var(--structure-muted);
+  --card: color-mix(in oklab, var(--structure-foreground) 8%, var(--structure));
+  --accent: color-mix(in oklab, var(--structure-foreground) 14%, var(--structure));
+  --input: color-mix(in oklab, var(--structure-foreground) 24%, transparent);
+  background: var(--structure);
+  color: var(--structure-foreground);
+}
+
+/* ==========================================================================
+   Button
+   <button class="btn btn-primary">Get started <svg class="icon icon-sm"><use href="#i-arrow" /></svg></button>  <!-- btn-outline · btn-glass · btn-ghost · btn-pill · btn-sm · btn-icon -->
+   ========================================================================== */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+.btn-outline {
+  border-color: var(--foreground);
+}
+.btn-outline:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent);
+}
+.btn-glass {
+  border-color: var(--glass-edge);
+  background: var(--glass);
+}
+.btn-glass:hover:not(:disabled) {
+  background: var(--accent);
+}
+.btn-ghost {
+  color: var(--muted-foreground);
+}
+.btn-pill {
+  border-radius: var(--radius-full);
+}
+.btn-sm {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.btn-block {
+  width: 100%;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Eyebrow pill
+   <span class="eyebrow-pill">Advisor included · $1 for your first year</span>
+   ========================================================================== */
+.eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 20px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Prompt input
+   <form class="prompt"><input placeholder="Where am I overspending this month?" /><button class="prompt-submit" aria-label="Ask">…</button></form>  <!-- the AI advisor field -->
+   ========================================================================== */
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 8px 8px 22px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-sm);
+  background: var(--abyss);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.prompt:focus-within {
+  border-color: var(--ring);
+}
+.prompt input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+.prompt input::placeholder {
+  color: var(--muted-foreground);
+}
+.prompt-submit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.prompt-submit:hover {
+  background: var(--accent);
+}
+
+/* ==========================================================================
+   Field & input
+   <label class="field"><span class="field-label">Amount</span><input class="input" /><span class="field-hint">…</span></label>  <!-- aria-invalid="true" + field-error -->
+   ========================================================================== */
+.field {
+  display: grid;
+  gap: 8px;
+}
+.field-label {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.field-hint {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.field-error {
+  font-size: 14px;
+  color: var(--destructive);
+}
+.input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--abyss);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+.input:focus-visible {
+  border-color: var(--ring);
+}
+.input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.input:disabled {
+  opacity: 0.45;
+}
+
+/* ==========================================================================
+   Select
+   <div class="select"><select class="input"><option>Conservative</option></select></div>
+   ========================================================================== */
+.select {
+  position: relative;
+}
+.select .input {
+  padding-right: 44px;
+  appearance: none;
+  cursor: pointer;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted-foreground);
+  border-bottom: 1.5px solid var(--muted-foreground);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Tabs
+   <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">1Y</button>…</div>  <!-- mono, flat -->
+   ========================================================================== */
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+}
+.tab {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.tab:hover {
+  color: var(--foreground);
+}
+.tab[aria-selected="true"] {
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  color: var(--foreground);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Badge
+   <span class="badge" data-tone="success">On track</span>  <!-- mono caps with a tone dot; tones: neutral · success · warning · destructive · data -->
+   ========================================================================== */
+.badge {
+  --tone: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+}
+.badge[data-tone="success"] {
+  --tone: var(--success);
+}
+.badge[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.badge[data-tone="destructive"] {
+  --tone: var(--destructive);
+}
+.badge[data-tone="data"] {
+  --tone: var(--chart-1);
+}
+
+/* ==========================================================================
+   Navigation
+   <nav class="nav-bar"><a class="nav-link" aria-current="page">Overview</a>…</nav>  <!-- the only glass in the system -->
+   ========================================================================== */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.nav-link:hover {
+  color: var(--foreground);
+}
+.nav-link[aria-current="page"] {
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  color: var(--foreground);
+}
+
+/* ==========================================================================
+   Switch
+   <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Weekly digest</label>
+   ========================================================================== */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-full);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--muted-foreground);
+  transition: transform var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.switch input:checked + .switch-track {
+  background: var(--primary);
+}
+.switch input:checked + .switch-track::after {
+  background: var(--primary-foreground);
+  transform: translateX(18px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Table
+   <div class="table-wrap"><table class="table"><thead><tr><th>Account</th><th class="num">Balance</th></tr></thead>…</table></div>  <!-- mono data -->
+   ========================================================================== */
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.table th {
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  font-weight: 400;
+  letter-spacing: var(--type-label-tracking);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.table td {
+  height: 60px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.table tbody tr:hover td {
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+.table .num {
+  text-align: right;
+}
+
+/* ==========================================================================
+   List row
+   <ul class="list"><li class="list-row"><span class="icon-tile">…</span><span><b class="list-row-title">Rent</b><span class="list-row-meta">Dec 28</span></span><span class="amount">$3,200.00</span></li></ul>
+   ========================================================================== */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.list-row:last-child {
+  border-bottom: 0;
+}
+.list-row-title {
+  display: block;
+  font-weight: 400;
+}
+.list-row-meta {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.icon-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+}
+
+/* ==========================================================================
+   Amount
+   <span class="amount">$12,480.22</span> · <span class="figure">$1,284,507</span>  <!-- amount = mono data · figure = serif hero · amount-in · amount-out · amount-down -->
+   ========================================================================== */
+.amount {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.figure {
+  font-family: var(--font-figure);
+  font-size: var(--type-figure-size);
+  line-height: var(--type-figure-leading);
+  font-weight: 300;
+  letter-spacing: var(--type-figure-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.amount-in {
+  color: var(--success);
+}
+.amount-out {
+  color: var(--foreground);
+}
+.amount-down {
+  color: var(--destructive);
+}
+
+/* ==========================================================================
+   Stat
+   <div class="stat"><span class="stat-label">Net worth</span><span class="stat-value">$1.28M</span><span class="stat-delta">+4.2% this quarter</span></div>
+   ========================================================================== */
+.stat {
+  display: grid;
+  gap: 6px;
+}
+.stat-label {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+.stat-value {
+  font-family: var(--font-display);
+  font-size: var(--type-h2-size);
+  line-height: 1;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+.stat-delta {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.stat-delta[data-trend="up"] {
+  color: var(--success);
+}
+
+/* ==========================================================================
+   Progress
+   <div class="progress" role="progressbar" aria-valuenow="62" style="--value: 62%"><span class="progress-fill"></span></div>  <!-- a hairline, not a bar -->
+   ========================================================================== */
+.progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.progress-fill {
+  display: block;
+  width: var(--value, 0%);
+  height: 100%;
+  background: var(--foreground);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+.progress[data-tone="data"] .progress-fill {
+  background: var(--chart-1);
+}
+
+/* ==========================================================================
+   Border trace
+   <svg class="trace" viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" pathLength="100" /></svg>  <!-- a 1px stroke that turns around a highlighted frame -->
+   ========================================================================== */
+.trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.trace circle,
+.trace rect {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 1;
+  stroke-dasharray: 18 82;
+  animation: border-turn 6s linear infinite;
+}
+@keyframes border-turn {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* ==========================================================================
+   Chart
+   <svg class="chart" viewBox="0 0 900 240"><path class="chart-line" …/><path class="chart-forecast" …/></svg>  <!-- chart-grid · chart-axis · chart-area · chart-dot -->
+   ========================================================================== */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.chart-axis {
+  fill: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.chart-line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.chart-forecast {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+  opacity: 0.8;
+}
+.chart-area {
+  fill: var(--chart-1);
+  opacity: 0.08;
+}
+.chart-dot {
+  fill: var(--background);
+  stroke: var(--chart-1);
+  stroke-width: 1.5;
+}
+
+/* ==========================================================================
+   Alert
+   <div class="alert" data-tone="warning" role="status"><span class="badge" data-tone="warning">Heads up</span><p>…</p></div>  <!-- flat; the tone lives in the badge dot -->
+   ========================================================================== */
+.alert {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+.alert p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.alert b {
+  color: var(--foreground);
+  font-weight: 400;
+}
+
+/* ==========================================================================
+   Avatar
+   <span class="avatar">JL</span>  <!-- avatar-lg -->
+   ========================================================================== */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.avatar-lg {
+  width: 56px;
+  height: 56px;
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   Dialog
+   <div class="dialog-overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">…</div></div>  <!-- flat graphite, 30px -->
+   ========================================================================== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--overlay);
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+.dialog-overlay[hidden] {
+  display: none;
+}
+.dialog-overlay.is-open {
+  opacity: 1;
+}
+.dialog {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  padding: 40px;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/* ==========================================================================
+   Toast
+   <div class="toast" role="status" aria-live="polite">Plan saved</div>  <!-- add is-in to show -->
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  z-index: 500;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+.toast.is-in {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Text link
+   <a class="link" href="…">Read the methodology</a>
+   ========================================================================== */
+.link {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.link:hover {
+  opacity: 0.7;
+}

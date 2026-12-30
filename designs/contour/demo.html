@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Finanzas · Contour demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100dvh; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .lang-toggle { font-size: 13px; letter-spacing: 0.02em; }
+
+      .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; min-height: 100dvh; padding: 16px; }
+      .sidebar { position: sticky; top: 16px; height: calc(100dvh - 32px); overflow: auto; }
+      .sidebar .balance-card { margin-top: auto; }
+      .sidebar-spacer { flex: 1; min-height: 24px; }
+      .main { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-width: 0; }
+      .seg-pair { display: flex; flex-wrap: wrap; gap: 12px; }
+      .menu-btn { display: none; }
+      .profile-name { white-space: nowrap; }
+      .drawer-scrim { position: fixed; inset: 0; z-index: 149; background: var(--overlay); opacity: 0; transition: opacity var(--duration-base) var(--ease-out); }
+      .drawer-scrim.is-in { opacity: 1; }
+
+      .screen { display: grid; gap: 20px; animation: screen-in var(--duration-base) var(--ease-out); }
+      @keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .stat { display: grid; gap: 6px; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .guide-progress { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: 14px; white-space: nowrap; }
+      .guide-progress .progress { flex: 1; }
+      .guide-hidden { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+      .next-title { margin: 14px 0 8px; color: var(--brand-text); font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+      .next-text { margin-bottom: 18px; color: var(--muted-foreground); }
+      .next-text b { color: var(--foreground); font-weight: 600; }
+      .fields-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+      .card > .panel + .panel { margin-top: 12px; }
+      .panel .select { width: min(280px, 100%); }
+      .source { color: var(--muted-foreground); font-size: 12px; }
+      .card-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+      .card-foot:has(> :only-child) { grid-template-columns: 1fr; }
+      .figure-lg { display: block; margin: 6px 0 4px; font-family: var(--font-figure); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .debt-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+      .debt-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--secondary); color: var(--brand-text); }
+      .debt-head > div { flex: 1; min-width: 0; }
+      .debt-head .card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .debt-card .progress { margin: 12px 0 4px; }
+      .debt-card .switch { margin-top: 14px; }
+      .tip { font-size: 14px; color: var(--muted-foreground); }
+      .tip b { color: var(--foreground); font-weight: 600; }
+      .tip + .tip { margin-top: 6px; }
+      .profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+      .profile-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+      .settings { display: grid; gap: 16px; }
+      .settings .select { width: 100%; }
+      .switches { display: grid; gap: 14px; padding-top: 4px; }
+      .line-name small { color: var(--muted-foreground); font-size: 13px; }
+      .line .link { font-size: 15px; }
+      .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+      .ok-mark { color: var(--success); }
+
+      .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+      .dialog-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+      .dialog-eyebrow { color: var(--muted-foreground); font-size: 13px; }
+      .dialog-form { display: grid; gap: 14px; }
+      .dialog-form .select { width: 100%; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+
+      .kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .kit-grid .wide { grid-column: 1 / -1; }
+      .kit-body { display: grid; gap: 14px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+      .token div { display: grid; min-width: 0; }
+      .token b { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+      .token span { overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+      .type-display { font-family: var(--font-display); font-size: var(--type-display-size); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); line-height: var(--type-display-leading); }
+      .type-h2 { font-size: var(--type-h2-size); font-weight: 500; }
+      .type-label { color: var(--muted-foreground); font-size: var(--type-label-size); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking); text-transform: uppercase; }
+      .type-mono { font-family: var(--font-mono); font-size: 13px; color: var(--muted-foreground); }
+      .kit-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .kit-steps .step { min-height: 170px; }
+      .kit-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .kit-balance { max-width: 260px; }
+
+      @media (max-width: 1200px) {
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .split { grid-template-columns: minmax(0, 1fr); }
+      }
+      @media (max-width: 900px) {
+        .app { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+        .menu-btn { display: inline-grid; }
+        .sidebar { position: fixed; top: 12px; bottom: 12px; left: 12px; z-index: 150; width: min(300px, calc(100vw - 48px)); height: auto; box-shadow: var(--shadow-lg); transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform var(--duration-base) var(--ease-out), visibility var(--duration-base); }
+        .app.is-drawer .sidebar { transform: none; visibility: visible; }
+        .halves, .kit-grid { grid-template-columns: minmax(0, 1fr); }
+        .kit-grid .wide { grid-column: auto; }
+      }
+      @media (max-width: 640px) {
+        .app { padding: 10px; gap: 10px; }
+        .main { gap: 10px; }
+        .topbar { display: grid; grid-template-columns: 1fr auto; padding: 8px; }
+        .topbar-group[data-controls] { display: contents; }
+        .menu-btn { grid-row: 1; grid-column: 1; }
+        .topbar-group[data-account] { grid-row: 1; grid-column: 2; gap: 8px; }
+        .seg-pair { grid-row: 2; grid-column: 1 / -1; gap: 8px; }
+        .segment { height: 36px; padding: 0 14px; }
+        .segment-round { width: 36px; padding: 0; }
+        .profile-name { display: none; }
+        .profile-chip { padding: 0; }
+        .workspace { padding: 22px 14px 28px; }
+        .metrics, .fields-3, .thirds, .card-foot, .kit-steps, .kit-metrics { grid-template-columns: minmax(0, 1fr); }
+        .step { min-height: 0; }
+        .step[data-state="done"] .step-text { display: none; }
+        .debt-head { flex-wrap: wrap; row-gap: 10px; }
+        .debt-head > div { flex: 1 1 calc(100% - 58px); }
+        .debt-head .badge { margin-left: 58px; }
+        .card { padding: 18px 16px 20px; }
+        .card-header { flex-wrap: wrap; }
+        .page-actions { width: 100%; }
+        .page-actions .btn { flex: 1 1 auto; }
+        .dialog { padding: 20px 18px; }
+        .dialog-actions .btn { flex: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .screen { animation: none; }
+        .sidebar { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="contour" aria-hidden="true"></div>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /><path d="M2 10h20" /></symbol>
+      <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z" /><path d="M2 9v1c0 1.1.9 2 2 2h1" /><path d="M16 11h.01" /></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1" /><circle cx="17.5" cy="10.5" r="1" /><circle cx="8.5" cy="7.5" r="1" /><circle cx="6.5" cy="12.5" r="1" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z" /></symbol>
+      <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 22h18" /><path d="M6 18v-7" /><path d="M10 18v-7" /><path d="M14 18v-7" /><path d="M18 18v-7" /><path d="M12 2 20 7H4z" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+    </svg>
+
+    <div class="app" data-app>
+      <aside class="sidebar" id="sidebar" aria-label="Main menu">
+        <a class="brand" href="#overview" data-go>
+          <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="12" fill="none" stroke="var(--primary)" stroke-width="6.5" pathLength="100" stroke-dasharray="46 54" transform="rotate(-200 18 18)" />
+            <circle cx="18" cy="18" r="12" fill="none" stroke="var(--logo-blue)" stroke-width="6.5" pathLength="100" stroke-dasharray="26 74" transform="rotate(-20 18 18)" />
+            <circle cx="18" cy="18" r="12" fill="none" stroke="var(--logo-green)" stroke-width="6.5" pathLength="100" stroke-dasharray="18 82" transform="rotate(86 18 18)" />
+          </svg>
+          <span translate="no"><span class="brand-name">Finanzas</span><span class="brand-version">v1.0.0</span></span>
+        </a>
+        <p class="nav-label">Menu</p>
+        <nav class="nav" aria-label="Menu">
+          <a class="nav-item" href="#overview" data-nav="overview"><svg class="icon" aria-hidden="true"><use href="#i-grid" /></svg>Overview</a>
+          <a class="nav-item" href="#budget" data-nav="budget"><svg class="icon" aria-hidden="true"><use href="#i-wallet" /></svg>Budget</a>
+          <a class="nav-item" href="#expenses" data-nav="expenses"><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Expenses</a>
+          <a class="nav-item" href="#debts" data-nav="debts"><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Debts</a>
+          <a class="nav-item" href="#money" data-nav="money"><svg class="icon" aria-hidden="true"><use href="#i-piggy" /></svg>Money and savings</a>
+        </nav>
+        <p class="nav-label">General</p>
+        <nav class="nav" aria-label="General">
+          <a class="nav-item" href="#profile" data-nav="profile"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>Profile</a>
+          <a class="nav-item" href="#kit" data-nav="kit"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg>UI kit</a>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <aside class="balance-card" aria-label="Balance">
+          <span class="balance-label" data-per="balance">Monthly balance</span>
+          <b class="balance-value" data-m="balance">₡163,600</b>
+          <span class="balance-sub"><span data-m="assigned-pct">86</span>% of your income assigned</span>
+          <div class="progress" role="progressbar" aria-label="Income assigned" aria-valuemin="0" aria-valuemax="100" data-assigned-bar><span class="progress-fill"></span></div>
+          <a class="btn btn-block" href="#budget">Open budget</a>
+        </aside>
+      </aside>
+      <div class="drawer-scrim" data-scrim hidden></div>
+
+      <div class="main">
+        <header class="topbar">
+          <div class="topbar-group" data-controls>
+            <button class="btn-icon menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-menu><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg></button>
+            <div class="seg-pair">
+              <div class="segmented" role="group" aria-label="Period" data-period>
+                <button class="segment" type="button" aria-pressed="true" data-value="month">Monthly</button>
+                <button class="segment" type="button" aria-pressed="false" data-value="half">Biweekly</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Currency" data-currency>
+                <button class="segment segment-round" type="button" aria-pressed="true" data-value="crc" aria-label="Colones" translate="no">₡</button>
+                <button class="segment" type="button" aria-pressed="false" data-value="usd" aria-label="US dollars" translate="no">US$</button>
+              </div>
+            </div>
+          </div>
+          <div class="topbar-group" data-account>
+            <button class="btn-icon" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon" /></svg><svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun" /></svg></button>
+            <button class="btn-icon lang-toggle" type="button" data-lang-toggle>ES</button>
+            <a class="profile-chip" href="#profile"><span class="avatar" translate="no">DM</span><span class="profile-name">Your profile</span></a>
+          </div>
+        </header>
+
+        <main class="workspace">
+          <!-- Overview -->
+          <div class="workspace-inner screen" data-screen="overview">
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">Overview</h1>
+                <p class="page-sub">Your plan: everything that comes in, gets assigned and gets saved.</p>
+              </div>
+              <div class="page-actions">
+                <a class="btn btn-primary btn-lg" href="#budget"><svg class="icon" aria-hidden="true"><use href="#i-wallet" /></svg>Edit budget</a>
+                <a class="btn btn-lg" href="#debts"><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>View debts</a>
+              </div>
+            </header>
+
+            <section class="card" data-guide>
+              <header class="card-header">
+                <div>
+                  <h2 class="card-title">Getting started</h2>
+                  <p class="card-sub">Build your budget in five steps. Each one checks itself off when you add the data.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-guide-toggle>Hide guide</button>
+              </header>
+              <div class="guide-progress">
+                <div class="progress" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="5" data-steps-bar><span class="progress-fill"></span></div>
+                <span><span data-steps-done>3</span> of 5</span>
+              </div>
+              <ol class="steps" data-steps></ol>
+            </section>
+            <section class="card guide-hidden" data-guide-off hidden>
+              <span class="muted">The getting-started guide is hidden.</span>
+              <button class="btn btn-sm" type="button" data-guide-toggle>Show guide</button>
+            </section>
+
+            <div class="metrics">
+              <article class="metric metric-navy">
+                <header class="metric-head"><h3 class="metric-label">Net income</h3><a class="arrow-btn" href="#budget" aria-label="Open income"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a></header>
+                <b class="metric-value" data-m="net">₡1,197,500</b>
+                <span class="metric-sub" data-per="net">Monthly net</span>
+              </article>
+              <article class="metric">
+                <header class="metric-head"><h3 class="metric-label">Total assigned</h3><a class="arrow-btn" href="#budget" aria-label="Open budget"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a></header>
+                <b class="metric-value" data-m="assigned">₡1,033,900</b>
+                <span class="metric-sub"><span data-m="assigned-pct">86</span>% of your income</span>
+              </article>
+              <article class="metric">
+                <header class="metric-head"><h3 class="metric-label">Balance</h3><a class="arrow-btn" href="#budget" aria-label="Open balance"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a></header>
+                <b class="metric-value" data-m="balance">₡163,600</b>
+                <span class="metric-sub">Still to assign</span>
+              </article>
+              <article class="metric">
+                <header class="metric-head"><h3 class="metric-label">Net worth</h3><a class="arrow-btn" href="#money" aria-label="Open net worth"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a></header>
+                <b class="metric-value" data-m="worth">₡5,343,809</b>
+                <span class="metric-sub">Money and assets minus debts</span>
+              </article>
+            </div>
+
+            <div class="split">
+              <section class="card">
+                <header class="card-header">
+                  <div>
+                    <h2 class="card-title">Your current money</h2>
+                    <p class="card-sub">Cash, everyday accounts and savings</p>
+                  </div>
+                  <button class="btn btn-sm" type="button" data-add="available"><svg class="icon" aria-hidden="true"><use href="#i-piggy" /></svg>Note money</button>
+                </header>
+                <div class="halves">
+                  <div class="panel"><span class="panel-label">Available today</span><b class="panel-figure" data-m="available">₡330,400</b><p class="panel-text">Cash and everyday accounts</p></div>
+                  <div class="panel"><span class="panel-label">Saved</span><b class="panel-figure" data-m="saved">₡2,056,480</b><p class="panel-text">Accounts for your cushion</p></div>
+                </div>
+              </section>
+              <section class="card" data-next>
+                <h2 class="card-title">Next step</h2>
+                <p class="card-sub">Suggested from your data</p>
+                <p class="next-title" data-next-title>Reach a 3-month cushion</p>
+                <p class="next-text" data-next-text>Savings that cover three months of required expenses.</p>
+                <a class="btn btn-primary" href="#money" data-next-action><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg><span>Go to Money and savings</span></a>
+              </section>
+            </div>
+
+            <section class="card">
+              <header class="card-header">
+                <div>
+                  <h2 class="card-title">Spending in December</h2>
+                  <p class="card-sub">The budget lines that move the most</p>
+                </div>
+                <a class="link" href="#expenses">See all expenses</a>
+              </header>
+              <ul class="meters halves" data-top-meters></ul>
+            </section>
+          </div>
+
+          <!-- Budget -->
+          <div class="workspace-inner workspace-narrow screen" data-screen="budget" hidden>
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">Budget</h1>
+                <p class="page-sub">Income and budget lines: what comes in and where it goes.</p>
+              </div>
+            </header>
+            <section class="card">
+              <header class="card-header">
+                <div>
+                  <h2 class="card-title">Income</h2>
+                  <p class="card-sub" data-per="income-sub">What comes in each month</p>
+                </div>
+                <b class="card-amount" data-m="net">₡1,197,500</b>
+              </header>
+              <div class="fields-3">
+                <label class="field"><span class="field-label">Salary</span><span class="money-input"><span class="money-prefix">₡</span><input inputmode="numeric" data-income="salary" aria-label="Salary" /></span></label>
+                <label class="field"><span class="field-label">Extras</span><span class="money-input"><span class="money-prefix">₡</span><input inputmode="numeric" data-income="extras" aria-label="Extras" /></span></label>
+                <label class="field"><span class="field-label">Taxes and charges (deducted)</span><span class="money-input"><span class="money-prefix">₡</span><input inputmode="numeric" data-income="taxes" aria-label="Taxes and charges (deducted)" /></span></label>
+              </div>
+              <p class="field-hint" style="margin: -4px 0 14px">Enter monthly amounts in colones. Biweekly view splits them in two.</p>
+              <div class="panel">
+                <span class="panel-label">When does this income arrive each month? (optional)</span>
+                <span class="select"><select aria-label="Payday" data-payday><option value="none">No fixed date</option><option value="15-30" selected>On the 15th and the last day</option><option value="last">On the last day</option><option value="first">On the 1st</option></select></span>
+              </div>
+              <div class="panel">
+                <span class="panel-label">Official exchange rate (₡ per US$1)</span>
+                <b class="panel-figure">₡505.40</b>
+                <p class="panel-text">Buy ₡498.12 · sell ₡505.40, effective December 21, 2026. The sell rate is used and updates on its own.</p>
+                <span class="source">Source: Central Bank of Costa Rica.</span>
+              </div>
+            </section>
+            <div class="stack" data-groups></div>
+            <section class="card">
+              <header class="card-header"><h2 class="card-title">Summary</h2><span class="badge" data-tone="success" data-summary-badge>Every colón has a job</span></header>
+              <dl class="ledger">
+                <div class="ledger-row"><dt>Net income</dt><dd data-m="net">₡1,197,500</dd></div>
+                <div class="ledger-row"><dt>Assigned to budget lines</dt><dd data-m="assigned">₡1,033,900</dd></div>
+                <div class="ledger-row ledger-total"><dt>Still to assign</dt><dd data-m="balance">₡163,600</dd></div>
+              </dl>
+            </section>
+          </div>
+
+          <!-- Expenses -->
+          <div class="workspace-inner screen" data-screen="expenses" hidden>
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">Expenses</h1>
+                <p class="page-sub">What you have spent in December against your plan.</p>
+              </div>
+              <div class="page-actions"><button class="btn btn-primary btn-lg" type="button" data-add="expense"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add expense</button></div>
+            </header>
+            <div class="thirds">
+              <div class="card stat"><span class="panel-label">Spent so far</span><b class="panel-figure" data-m="spent">₡0</b><p class="panel-text">December 1 to 21</p></div>
+              <div class="card stat"><span class="panel-label">Planned for the month</span><b class="panel-figure" data-m="planned">₡0</b><p class="panel-text">Essentials and lifestyle lines</p></div>
+              <div class="card stat"><span class="panel-label">Left in your plan</span><b class="panel-figure" data-m="left">₡0</b><p class="panel-text" data-over-note>Every line is on track</p></div>
+            </div>
+            <div class="halves">
+              <section class="card">
+                <header class="card-header"><div><h2 class="card-title">By budget line</h2><p class="card-sub">Spent against what you planned</p></div></header>
+                <ul class="meters" data-meters></ul>
+              </section>
+              <section class="card">
+                <header class="card-header"><div><h2 class="card-title">Latest expenses</h2><p class="card-sub">Newest first</p></div></header>
+                <ul class="lines" data-expenses></ul>
+              </section>
+            </div>
+          </div>
+
+          <!-- Debts -->
+          <div class="workspace-inner workspace-narrow screen" data-screen="debts" hidden>
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">Debts and cards</h1>
+                <p class="page-sub">Balances on your credit cards and loans, and how long until you clear them.</p>
+              </div>
+            </header>
+            <section class="card">
+              <div class="halves">
+                <div class="panel"><span class="panel-label">Total balance</span><b class="panel-figure" data-m="debt">₡0</b></div>
+                <div class="panel"><span class="panel-label" data-per="pay">You pay each month</span><b class="panel-figure" data-m="debt-pay">₡0</b></div>
+              </div>
+              <div style="margin-top: 16px">
+                <p class="tip"><b>Credit cards:</b> note your balance in colones and dollars, your limit and the closing and due days. If you pay it in full every month, mark it so your budget does not count it twice.</p>
+                <p class="tip"><b>Loans and installments:</b> note what you owe today, what you pay each month and the annual rate to see how long until you are out.</p>
+              </div>
+            </section>
+            <div class="stack" data-debts></div>
+            <div class="card-foot">
+              <button class="btn btn-dashed" type="button" data-add="card"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add credit card</button>
+              <button class="btn btn-dashed" type="button" data-add="loan"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add loan or debt</button>
+            </div>
+          </div>
+
+          <!-- Money and savings -->
+          <div class="workspace-inner workspace-narrow screen" data-screen="money" hidden>
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">Money and savings</h1>
+                <p class="page-sub">What you have today in cash or accounts, your savings, goals and net worth.</p>
+              </div>
+            </header>
+            <section class="card">
+              <header class="card-header">
+                <div>
+                  <h2 class="card-title">Your current money</h2>
+                  <p class="card-sub">Note what you have today in cash, everyday accounts and savings accounts.</p>
+                </div>
+                <b class="card-amount" data-m="money">₡2,386,880</b>
+              </header>
+              <div class="halves">
+                <div class="panel"><span class="panel-label">Available today (cash and everyday)</span><b class="panel-figure" data-m="available">₡330,400</b></div>
+                <div class="panel"><span class="panel-label">Saved (accounts for your cushion)</span><b class="panel-figure" data-m="saved">₡2,056,480</b></div>
+              </div>
+              <ul class="lines" style="margin-top: 12px" data-accounts></ul>
+              <div class="card-foot">
+                <button class="btn btn-dashed" type="button" data-add="available"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add available money</button>
+                <button class="btn btn-dashed" type="button" data-add="saved"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add savings account</button>
+              </div>
+            </section>
+            <div class="halves">
+              <section class="card">
+                <h2 class="card-sub" style="margin: 0">Net worth</h2>
+                <b class="figure-lg" data-m="worth">₡5,343,809</b>
+                <p class="card-sub" style="margin-bottom: 14px">Your money and assets minus your debts.</p>
+                <dl class="ledger">
+                  <div class="ledger-row"><dt>Available today</dt><dd data-m="available">₡330,400</dd></div>
+                  <div class="ledger-row"><dt>Saved in accounts</dt><dd data-m="saved">₡2,056,480</dd></div>
+                  <div class="ledger-row"><dt>Property</dt><dd data-m="property">₡0</dd></div>
+                  <div class="ledger-row"><dt>Vehicles</dt><dd data-m="vehicles">₡7,200,000</dd></div>
+                  <div class="ledger-row"><dt>Investments</dt><dd data-m="investments">₡850,000</dd></div>
+                  <div class="ledger-row"><dt>Debts</dt><dd data-m="debt-neg">−₡5,093,071</dd></div>
+                  <div class="ledger-row ledger-total"><dt>Net worth</dt><dd data-m="worth">₡5,343,809</dd></div>
+                </dl>
+              </section>
+              <section class="card">
+                <h2 class="card-sub" style="margin: 0">Emergency cushion</h2>
+                <b class="figure-lg" data-cushion>2.6 months</b>
+                <div class="badge-row" style="margin-bottom: 12px"><span class="badge" data-tone="warning" data-cushion-badge>Below 3 months</span></div>
+                <p class="card-sub">How many months of required expenses (essentials and payments) your savings accounts cover. Everyday money does not count here. A common goal is 3 to 6 months.</p>
+                <div class="progress" style="margin: 16px 0 6px" role="progressbar" aria-label="Cushion toward 6 months" aria-valuemin="0" aria-valuemax="6" data-cushion-bar><span class="progress-fill"></span></div>
+                <div class="row"><span class="source">0</span><span class="source">3</span><span class="source">6</span></div>
+              </section>
+            </div>
+            <section class="card">
+              <header class="card-header"><div><h2 class="card-title">Savings goals</h2><p class="card-sub">What you save for and how much you set aside each month</p></div></header>
+              <ul class="meters" data-goals></ul>
+            </section>
+          </div>
+
+          <!-- Profile -->
+          <div class="workspace-inner workspace-narrow screen" data-screen="profile" hidden>
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">Profile</h1>
+                <p class="page-sub">Your details and how Finanzas shows your money.</p>
+              </div>
+            </header>
+            <section class="card">
+              <div class="profile-head">
+                <span class="avatar avatar-lg" translate="no">DM</span>
+                <div>
+                  <h2 translate="no">Daniela Mora</h2>
+                  <p class="muted" translate="no">daniela.mora@example.com</p>
+                  <p class="muted">Household of two · San José</p>
+                </div>
+              </div>
+            </section>
+            <section class="card">
+              <header class="card-header"><div><h2 class="card-title">Preferences</h2><p class="card-sub">Applied every time you open Finanzas</p></div></header>
+              <div class="settings">
+                <div class="halves">
+                  <label class="field"><span class="field-label">Default period</span><span class="select"><select data-pref="period"><option value="month">Monthly</option><option value="half">Biweekly</option></select></span></label>
+                  <label class="field"><span class="field-label">Default currency</span><span class="select"><select data-pref="cur"><option value="crc">Colones (₡)</option><option value="usd">US dollars (US$)</option></select></span></label>
+                </div>
+                <div class="switches">
+                  <label class="switch"><input type="checkbox" role="switch" data-reminders /><span class="switch-track"></span>Payment reminders before each closing and due day</label>
+                  <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Weekly summary by email</label>
+                  <label class="switch"><input type="checkbox" role="switch" checked data-guide-switch /><span class="switch-track"></span>Show the getting-started guide</label>
+                </div>
+                <div class="kit-row"><button class="btn btn-primary" type="button" data-save-prefs>Save preferences</button></div>
+              </div>
+            </section>
+          </div>
+
+          <!-- UI kit -->
+          <div class="workspace-inner screen" data-screen="kit" hidden>
+            <header class="page-header">
+              <div>
+                <h1 class="page-title">UI kit</h1>
+                <p class="page-sub">Every Contour component, rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+              </div>
+            </header>
+            <div class="kit-grid">
+              <section class="card wide"><header class="card-header"><h2 class="card-title">Tokens in this mode</h2><span class="badge" data-tone="primary" data-mode-label>Light</span></header><div class="swatches" data-tokens></div></section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Type</h2><span class="card-sub" translate="no">Plus Jakarta Sans</span></header>
+                <div class="kit-body">
+                  <span class="type-display">₡1,197,500</span>
+                  <span class="type-h2">Monthly balance</span>
+                  <span>Each step checks itself off when you add the data.</span>
+                  <span class="type-label">General</span>
+                  <span class="type-mono" translate="no">BCCR 505.40 · 2026-12-21</span>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Buttons</h2><span class="card-sub">One navy pill per view</span></header>
+                <div class="kit-body">
+                  <div class="kit-row"><button class="btn btn-primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-wallet" /></svg>Edit budget</button><button class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>View debts</button></div>
+                  <div class="kit-row"><button class="btn btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>Go to Debts</button><button class="btn btn-ghost btn-sm" type="button">Hide guide</button><button class="btn btn-sm" type="button" disabled>Disabled</button></div>
+                  <button class="btn btn-dashed" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add budget line</button>
+                  <div class="kit-row"><button class="btn-icon" type="button" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg></button><a class="arrow-btn" href="#kit" aria-label="Open"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a><span class="avatar" translate="no">DM</span><a class="link" href="#kit">(edit in Debts)</a></div>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Segmented controls</h2><span class="card-sub">Navy when active</span></header>
+                <div class="kit-body">
+                  <div class="kit-row">
+                    <div class="segmented" role="group" aria-label="Period" data-kit-seg><button class="segment" type="button" aria-pressed="true">Monthly</button><button class="segment" type="button" aria-pressed="false">Biweekly</button></div>
+                    <div class="segmented" role="group" aria-label="Currency" data-kit-seg><button class="segment segment-round" type="button" aria-pressed="true" translate="no">₡</button><button class="segment" type="button" aria-pressed="false" translate="no">US$</button></div>
+                  </div>
+                  <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>I pay it in full every month</label>
+                  <div class="badge-row"><span class="badge">Draft</span><span class="badge" data-tone="primary">Current</span><span class="badge" data-tone="success">On track</span><span class="badge" data-tone="warning">Below 3 months</span><span class="badge" data-tone="destructive">Over plan</span></div>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Fields</h2><span class="card-sub">Gray wells, label above</span></header>
+                <div class="kit-body">
+                  <label class="field"><span class="field-label">Salary</span><span class="money-input"><span class="money-prefix">₡</span><input inputmode="numeric" value="1,250,000" /></span></label>
+                  <label class="field"><span class="field-label">Description</span><input class="input" placeholder="Súper Verdel" aria-invalid="true" /><span class="field-error">Write what the expense was for.</span></label>
+                  <label class="field"><span class="field-label">Budget line</span><span class="select"><select><option>Groceries</option><option>Eating out</option></select></span><span class="field-hint">Each expense counts against one line.</span></label>
+                </div>
+              </section>
+              <section class="card wide">
+                <header class="card-header"><h2 class="card-title">Steps</h2><span class="card-sub">Done, current and to do</span></header>
+                <ol class="steps kit-steps">
+                  <li class="step" data-state="done"><span class="step-num"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span><b class="step-title">Add your income</b><p class="step-text">Your net salary each month and any extras, if you have them.</p><span class="step-note">Done</span></li>
+                  <li class="step" data-state="current"><span class="step-num">4</span><b class="step-title">Reach a 3-month cushion</b><p class="step-text">Savings that cover three months of required expenses.</p><a class="btn btn-primary btn-sm step-action" href="#kit"><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>Go to Money and savings</a></li>
+                  <li class="step" data-state="todo"><span class="step-num">5</span><b class="step-title">Turn on payment reminders</b><p class="step-text">A nudge before each card closes and each payment is due.</p><a class="btn btn-sm step-action" href="#kit"><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>Go to Profile</a></li>
+                </ol>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Metric cards</h2><span class="card-sub">One navy, the rest white</span></header>
+                <div class="kit-metrics">
+                  <article class="metric metric-navy"><header class="metric-head"><h3 class="metric-label">Net income</h3><a class="arrow-btn" href="#kit" aria-label="Open income"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a></header><b class="metric-value">₡1,197,500</b><span class="metric-sub">Monthly net</span></article>
+                  <article class="metric"><header class="metric-head"><h3 class="metric-label">Balance</h3><a class="arrow-btn" href="#kit" aria-label="Open balance"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a></header><b class="metric-value">₡163,600</b><span class="metric-sub">Still to assign</span></article>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Panels and lines</h2><span class="card-sub">Gray blocks inside cards</span></header>
+                <div class="kit-body">
+                  <div class="panel"><span class="panel-label">Official exchange rate (₡ per US$1)</span><b class="panel-figure">₡505.40</b><p class="panel-text">The sell rate is used and updates on its own.</p></div>
+                  <ul class="lines"><li class="line"><span class="line-name">Rent</span><b class="line-amount">₡380,000</b></li><li class="line line-empty">No budget lines yet. Add the first one.</li></ul>
+                  <p class="empty-note">You have not noted any money yet.</p>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Ledger and meters</h2><span class="card-sub">Quiet rows, navy fills</span></header>
+                <div class="kit-body">
+                  <dl class="ledger"><div class="ledger-row"><dt>Available today</dt><dd>₡330,400</dd></div><div class="ledger-row"><dt>Debts</dt><dd>−₡5,093,071</dd></div><div class="ledger-row ledger-total"><dt>Net worth</dt><dd>₡5,343,809</dd></div></dl>
+                  <ul class="meters">
+                    <li class="meter"><div class="meter-head"><span class="meter-name">Groceries</span><span class="meter-figures"><b>₡118,240</b> of ₡160,000</span></div><div class="progress" style="--value: 74%"><span class="progress-fill"></span></div></li>
+                    <li class="meter"><div class="meter-head"><span class="meter-name">Eating out</span><span class="meter-figures"><b>₡53,200</b> of ₡45,000</span></div><div class="progress" data-tone="over" style="--value: 100%"><span class="progress-fill"></span></div></li>
+                  </ul>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Alerts and overlays</h2><span class="card-sub">Gray panels, ink toast</span></header>
+                <div class="kit-body">
+                  <div class="alert" data-tone="warning" role="status"><svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><div><b>Cushion below 3 months</b><span>Keep setting aside your emergency line.</span></div></div>
+                  <div class="alert" data-tone="success" role="status"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg><div><b>Budget balanced</b><span>Every colón has a job this month.</span></div></div>
+                  <div class="kit-row"><button class="btn" type="button" data-add="line">Open dialog</button><button class="btn btn-ghost" type="button" data-toast="Expense saved">Show toast</button></div>
+                  <div style="display: grid; gap: 8px"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 45%; height: 14px"></span></div>
+                </div>
+              </section>
+              <section class="card">
+                <header class="card-header"><h2 class="card-title">Balance card</h2><span class="card-sub">Navy with contour lines</span></header>
+                <aside class="balance-card kit-balance"><span class="balance-label">Monthly balance</span><b class="balance-value">₡163,600</b><span class="balance-sub">86% of your income assigned</span><div class="progress" style="--value: 86%"><span class="progress-fill"></span></div><a class="btn btn-block" href="#kit">Open budget</a></aside>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="dialog-overlay" id="dialog-add" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="add-title" novalidate>
+        <div class="dialog-head">
+          <div><p class="dialog-eyebrow" data-d="eyebrow">Budget</p><h2 id="add-title" data-d="title">Add budget line</h2></div>
+          <button class="btn-icon" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="dialog-form">
+          <label class="field"><span class="field-label" data-d="name-label">Name</span><input class="input" id="add-name" autocomplete="off" /><span class="field-hint" id="add-name-hint" hidden></span></label>
+          <label class="field"><span class="field-label" data-d="amount-label">Amount</span><span class="money-input"><span class="money-prefix">₡</span><input id="add-amount" inputmode="numeric" /></span><span class="field-hint" id="add-amount-hint" hidden></span></label>
+          <label class="field" data-amount2-field><span class="field-label" data-d="amount2-label">Monthly payment</span><span class="money-input"><span class="money-prefix">₡</span><input id="add-amount2" inputmode="numeric" /></span><span class="field-hint" id="add-amount2-hint" hidden></span></label>
+          <label class="field" data-select-field><span class="field-label" data-d="select-label">Group</span><span class="select"><select id="add-select"></select></span></label>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit" data-d="submit">Add line</button></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Finanzas · Contour demo': 'Finanzas · demo de Contour',
+          'Main menu': 'Menú principal',
+          Menu: 'Menú',
+          General: 'General',
+          Overview: 'Resumen',
+          Budget: 'Presupuesto',
+          Expenses: 'Gastos',
+          Debts: 'Deudas',
+          'Money and savings': 'Dinero y ahorros',
+          Profile: 'Perfil',
+          'UI kit': 'UI kit',
+          Balance: 'Balance',
+          'Monthly balance': 'Balance mensual',
+          'Biweekly balance': 'Balance quincenal',
+          '% of your income assigned': '% de tus ingresos asignado',
+          'Income assigned': 'Ingresos asignados',
+          'Open budget': 'Abrir presupuesto',
+          'Open menu': 'Abrir menú',
+          'Close menu': 'Cerrar menú',
+          Period: 'Periodo',
+          Monthly: 'Mensual',
+          Biweekly: 'Quincenal',
+          Currency: 'Moneda',
+          Colones: 'Colones',
+          'US dollars': 'Dólares',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Your profile': 'Tu perfil',
+          'Your plan: everything that comes in, gets assigned and gets saved.': 'Tu plan: todo lo que entra, se asigna y se ahorra.',
+          'Edit budget': 'Editar presupuesto',
+          'View debts': 'Ver deudas',
+          'Getting started': 'Primeros pasos',
+          'Build your budget in five steps. Each one checks itself off when you add the data.': 'Arma tu presupuesto en cinco pasos. Cada uno se marca solo cuando agregas los datos.',
+          'Hide guide': 'Ocultar guía',
+          'Show guide': 'Mostrar guía',
+          'Steps done': 'Pasos hechos',
+          'of 5': 'de 5',
+          'The getting-started guide is hidden.': 'La guía de primeros pasos está oculta.',
+          'Net income': 'Ingresos netos',
+          'Open income': 'Abrir ingresos',
+          'Monthly net': 'Neto mensual',
+          'Biweekly net': 'Neto quincenal',
+          'Total assigned': 'Total asignado',
+          '% of your income': '% de tus ingresos',
+          'Open balance': 'Abrir balance',
+          'Still to assign': 'Por asignar',
+          'Net worth': 'Patrimonio neto',
+          'Open net worth': 'Abrir patrimonio neto',
+          'Money and assets minus debts': 'Dinero y bienes menos deudas',
+          'Your current money': 'Tu dinero actual',
+          'Cash, everyday accounts and savings': 'Efectivo, cuentas del día a día y ahorros',
+          'Note money': 'Anotar dinero',
+          'Available today': 'Disponible hoy',
+          'Cash and everyday accounts': 'Efectivo y cuentas del día a día',
+          Saved: 'Ahorrado',
+          'Accounts for your cushion': 'Cuentas para tu colchón',
+          'Next step': 'Siguiente paso',
+          'Suggested from your data': 'Sugerido según tus datos',
+          'Spending in December': 'Gastos de diciembre',
+          'The budget lines that move the most': 'Los rubros que más se mueven',
+          'See all expenses': 'Ver todos los gastos',
+          'Add your income': 'Anota tus ingresos',
+          'Your net salary each month and any extras, if you have them.': 'Tu salario neto de cada mes y los extras, si los tienes.',
+          'Add your essential expenses': 'Agrega tus gastos esenciales',
+          'Rent, food, utilities and transport: what you pay no matter what each month.': 'Alquiler, comida, servicios y transporte: lo que pagas sí o sí cada mes.',
+          'Record your debts': 'Registra tus deudas',
+          'What you owe, what you pay each month and the interest on each one.': 'Lo que debes, lo que pagas al mes y el interés de cada una.',
+          'Reach a 3-month cushion': 'Llega a un colchón de 3 meses',
+          'Savings that cover three months of required expenses.': 'Ahorros que cubran tres meses de gastos obligatorios.',
+          'Savings that cover three months of required expenses. Everyday money does not count.': 'Ahorros que cubran tres meses de gastos obligatorios. El dinero del día a día no cuenta.',
+          'Turn on payment reminders': 'Activa los recordatorios de pago',
+          'A nudge before each card closes and each payment is due.': 'Un aviso antes de cada corte de tarjeta y de cada fecha de pago.',
+          'Go to Budget': 'Ir a Presupuesto',
+          'Go to Debts': 'Ir a Deudas',
+          'Go to Money and savings': 'Ir a Dinero y ahorros',
+          'Go to Profile': 'Ir a Perfil',
+          Done: 'Hecho',
+          'You are all set': 'Todo listo',
+          'Your plan is complete. Check back each payday to note expenses and keep the balance at zero.': 'Tu plan está completo. Vuelve cada día de pago para anotar gastos y dejar el balance en cero.',
+          'See expenses': 'Ver gastos',
+          'You have': 'Tienes',
+          'saved. Keep setting aside your Emergency cushion line to get there.': 'ahorrados. Sigue apartando tu rubro de Colchón de emergencia para llegar.',
+          'Income and budget lines: what comes in and where it goes.': 'Ingresos y rubros: lo que entra y a dónde va.',
+          Income: 'Ingresos',
+          'What comes in each month': 'Lo que entra cada mes',
+          'What comes in each fortnight': 'Lo que entra cada quincena',
+          Salary: 'Salario',
+          Extras: 'Extras',
+          'Taxes and charges (deducted)': 'Impuestos y cargas (resta)',
+          'Enter monthly amounts in colones. Biweekly view splits them in two.': 'Anota montos mensuales en colones. La vista quincenal los divide en dos.',
+          'When does this income arrive each month? (optional)': '¿Cuándo entra este ingreso cada mes? (opcional)',
+          Payday: 'Día de pago',
+          'No fixed date': 'Sin fecha fija',
+          'On the 15th and the last day': 'El 15 y el último día',
+          'On the last day': 'El último día',
+          'On the 1st': 'El día 1',
+          'Official exchange rate (₡ per US$1)': 'Tipo de cambio oficial (₡ por US$1)',
+          'Buy ₡498.12 · sell ₡505.40, effective December 21, 2026. The sell rate is used and updates on its own.': 'Compra ₡498.12 · venta ₡505.40, vigente el 21 dic 2026. Se usa el valor de venta y se actualiza solo.',
+          'Source: Central Bank of Costa Rica.': 'Fuente: Banco Central de Costa Rica.',
+          Summary: 'Resumen',
+          'Every colón has a job': 'Cada colón tiene un destino',
+          'Assigned to budget lines': 'Asignado a rubros',
+          Essentials: 'Esenciales',
+          'What you cannot stop paying': 'Lo que no puedes dejar de pagar',
+          Lifestyle: 'Estilo de vida',
+          'What makes the month yours': 'Lo que hace tuyo el mes',
+          Savings: 'Ahorro',
+          'What you set aside before you spend': 'Lo que apartas antes de gastar',
+          Rent: 'Alquiler',
+          Groceries: 'Supermercado',
+          'Electricity and water': 'Luz y agua',
+          'Internet and phone': 'Internet y teléfono',
+          'Bus and fuel': 'Bus y gasolina',
+          'Eating out': 'Comer fuera',
+          Streaming: 'Streaming',
+          Gym: 'Gimnasio',
+          'Emergency cushion': 'Colchón de emergencia',
+          'Trip to Guanacaste': 'Viaje a Guanacaste',
+          'Debt payments': 'Cuotas de deudas',
+          '(edit in Debts)': '(editar en Deudas)',
+          'No budget lines yet. Add the first one.': 'Aún no hay rubros. Añade el primero.',
+          'Add budget line': 'Añadir rubro',
+          'What you have spent in December against your plan.': 'Lo que llevas gastado en diciembre frente a tu plan.',
+          'Add expense': 'Añadir gasto',
+          'Spent so far': 'Gastado hasta hoy',
+          'December 1 to 21': 'Del 1 al 21 de diciembre',
+          'Planned for the month': 'Planeado para el mes',
+          'Essentials and lifestyle lines': 'Rubros esenciales y de estilo de vida',
+          'Left in your plan': 'Lo que queda en tu plan',
+          'Every line is on track': 'Todos los rubros van bien',
+          'By budget line': 'Por rubro',
+          'Spent against what you planned': 'Gastado frente a lo planeado',
+          'Latest expenses': 'Últimos gastos',
+          'Newest first': 'Los más recientes primero',
+          'Over plan': 'Te pasaste',
+          'Debts and cards': 'Deudas y tarjetas',
+          'Balances on your credit cards and loans, and how long until you clear them.': 'Saldos de tus tarjetas de crédito, préstamos y en cuánto tiempo los saldas.',
+          'Total balance': 'Saldo total',
+          'You pay each month': 'Pagas al mes',
+          'You pay each fortnight': 'Pagas por quincena',
+          'Credit cards:': 'Tarjetas de crédito:',
+          'note your balance in colones and dollars, your limit and the closing and due days. If you pay it in full every month, mark it so your budget does not count it twice.': 'anota tu saldo en colones y dólares, tu límite y los días de corte y pago. Si la pagas de contado cada mes, marca esa opción para no duplicar gastos en tu presupuesto.',
+          'Loans and installments:': 'Préstamos y cuotas:',
+          'note what you owe today, what you pay each month and the annual rate to see how long until you are out.': 'anota lo que debes hoy, lo que pagas al mes y la tasa anual para calcular en cuánto tiempo sales.',
+          'Add credit card': 'Añadir tarjeta de crédito',
+          'Add loan or debt': 'Añadir préstamo o deuda',
+          'Credit card': 'Tarjeta de crédito',
+          Loan: 'Préstamo',
+          'Paid in full': 'Pagada de contado',
+          'Carries a balance': 'Arrastra saldo',
+          'Balance in colones': 'Saldo en colones',
+          'Balance in dollars': 'Saldo en dólares',
+          Limit: 'Límite',
+          'Minimum payment': 'Pago mínimo',
+          'I pay it in full every month': 'La pago de contado cada mes',
+          'What you owe': 'Lo que debes',
+          'Monthly payment': 'Cuota mensual',
+          'Annual rate': 'Tasa anual',
+          'Payments left': 'Cuotas restantes',
+          'The payment does not cover the interest': 'La cuota no cubre los intereses',
+          'No cards or debts recorded. Add your credit cards or loans here.': 'No hay tarjetas ni deudas registradas. Agrega tus tarjetas de crédito o préstamos aquí.',
+          'What you have today in cash or accounts, your savings, goals and net worth.': 'Lo que tienes hoy en efectivo o cuentas, tus ahorros, metas y patrimonio.',
+          'Note what you have today in cash, everyday accounts and savings accounts.': 'Anota lo que tienes hoy en efectivo, cuentas del día a día y cuentas de ahorro.',
+          'Available today (cash and everyday)': 'Disponible hoy (efectivo y día a día)',
+          'Saved (accounts for your cushion)': 'Ahorrado (cuentas para tu colchón)',
+          'Add available money': 'Añadir dinero disponible',
+          'Add savings account': 'Añadir cuenta de ahorro',
+          Available: 'Disponible',
+          'You have not noted any money yet.': 'Aún no has anotado dinero.',
+          'Your money and assets minus your debts.': 'Tu dinero y tus bienes menos tus deudas.',
+          'Saved in accounts': 'Ahorrado en cuentas',
+          Property: 'Propiedades',
+          Vehicles: 'Vehículos',
+          Investments: 'Inversiones',
+          'How many months of required expenses (essentials and payments) your savings accounts cover. Everyday money does not count here. A common goal is 3 to 6 months.': 'Cuántos meses de gastos obligatorios (esenciales y cuotas) cubren tus cuentas de ahorro. El dinero del día a día no se suma aquí. Una meta común es entre 3 y 6 meses.',
+          'Cushion toward 6 months': 'Colchón hacia 6 meses',
+          'Below 3 months': 'Menos de 3 meses',
+          'Healthy cushion': 'Colchón sano',
+          'Savings goals': 'Metas de ahorro',
+          'What you save for and how much you set aside each month': 'Para qué ahorras y cuánto apartas al mes',
+          'Emergency cushion (3 months)': 'Colchón de emergencia (3 meses)',
+          'Your details and how Finanzas shows your money.': 'Tus datos y cómo te muestra Finanzas tu dinero.',
+          'Household of two · San José': 'Hogar de dos · San José',
+          Preferences: 'Preferencias',
+          'Applied every time you open Finanzas': 'Se aplican cada vez que abres Finanzas',
+          'Default period': 'Periodo predeterminado',
+          'Default currency': 'Moneda predeterminada',
+          'Colones (₡)': 'Colones (₡)',
+          'US dollars (US$)': 'Dólares (US$)',
+          'Payment reminders before each closing and due day': 'Recordatorios antes de cada día de corte y de pago',
+          'Weekly summary by email': 'Resumen semanal por correo',
+          'Show the getting-started guide': 'Mostrar la guía de primeros pasos',
+          'Save preferences': 'Guardar preferencias',
+          'Every Contour component, rendered only with tokens.css and components.css. Toggle the theme to see both modes.': 'Cada componente de Contour, renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Light: 'Claro',
+          Dark: 'Oscuro',
+          Type: 'Tipografía',
+          'Each step checks itself off when you add the data.': 'Cada paso se marca solo cuando agregas los datos.',
+          Buttons: 'Botones',
+          'One navy pill per view': 'Una píldora azul marino por vista',
+          Disabled: 'Desactivado',
+          Open: 'Abrir',
+          'Segmented controls': 'Controles segmentados',
+          'Navy when active': 'Azul marino si está activo',
+          Draft: 'Borrador',
+          Current: 'Actual',
+          'On track': 'Al día',
+          Fields: 'Campos',
+          'Gray wells, label above': 'Pozos grises, etiqueta arriba',
+          Description: 'Descripción',
+          'Write what the expense was for.': 'Escribe en qué fue el gasto.',
+          'Budget line': 'Rubro',
+          'Each expense counts against one line.': 'Cada gasto cuenta contra un rubro.',
+          Steps: 'Pasos',
+          'Done, current and to do': 'Hechos, actual y pendientes',
+          'Metric cards': 'Tarjetas de métricas',
+          'One navy, the rest white': 'Una azul marino, el resto blancas',
+          'Panels and lines': 'Paneles y filas',
+          'Gray blocks inside cards': 'Bloques grises dentro de tarjetas',
+          'The sell rate is used and updates on its own.': 'Se usa el valor de venta y se actualiza solo.',
+          'Ledger and meters': 'Libro y medidores',
+          'Quiet rows, navy fills': 'Filas tranquilas, rellenos azul marino',
+          'Alerts and overlays': 'Alertas y capas',
+          'Gray panels, ink toast': 'Paneles grises, aviso en tinta',
+          'Cushion below 3 months': 'Colchón por debajo de 3 meses',
+          'Keep setting aside your emergency line.': 'Sigue apartando tu rubro de emergencia.',
+          'Budget balanced': 'Presupuesto equilibrado',
+          'Every colón has a job this month.': 'Cada colón tiene un destino este mes.',
+          'Open dialog': 'Abrir diálogo',
+          'Show toast': 'Mostrar aviso',
+          'Balance card': 'Tarjeta de balance',
+          'Navy with contour lines': 'Azul marino con curvas de nivel',
+          Close: 'Cerrar',
+          Name: 'Nombre',
+          Amount: 'Monto',
+          Group: 'Grupo',
+          Cancel: 'Cancelar',
+          'Add line': 'Añadir rubro',
+          'Planned each month': 'Planeado al mes',
+          'Pet care': 'Mascotas',
+          'This month': 'Este mes',
+          'Save expense': 'Guardar gasto',
+          'Card name': 'Nombre de la tarjeta',
+          'Payment habit': 'Forma de pago',
+          'I pay part of it': 'Pago una parte',
+          'Add card': 'Añadir tarjeta',
+          'What you owe today': 'Lo que debes hoy',
+          'Add loan': 'Añadir préstamo',
+          'Account or place': 'Cuenta o lugar',
+          'Amount today': 'Monto hoy',
+          'Cash at home': 'Efectivo en casa',
+          'Add money': 'Añadir dinero',
+          'Add account': 'Añadir cuenta',
+          'Give it a name.': 'Ponle un nombre.',
+          'Enter an amount above zero.': 'Anota un monto mayor que cero.',
+          'The payment must be above zero and below what you owe.': 'La cuota debe ser mayor que cero y menor que lo que debes.',
+          'Expense saved': 'Gasto guardado',
+          'Budget line added': 'Rubro añadido',
+          'Card added': 'Tarjeta añadida',
+          'Loan added': 'Préstamo añadido',
+          'Money noted': 'Dinero anotado',
+          'Account added': 'Cuenta añadida',
+          'Income updated': 'Ingresos actualizados',
+          'Payday saved': 'Día de pago guardado',
+          'Reminders on': 'Recordatorios activados',
+          'Reminders off': 'Recordatorios desactivados',
+          'Preferences saved': 'Preferencias guardadas',
+          'Card set to paid in full': 'Tarjeta marcada como de contado',
+          'Card set to carry a balance': 'Tarjeta marcada con saldo',
+          'Everyday account': 'Cuenta del día a día',
+          Cash: 'Efectivo',
+          'Emergency savings': 'Ahorro de emergencia',
+          'Dollar savings': 'Ahorro en dólares',
+          'Car loan': 'Préstamo del carro',
+          'Bus fares': 'Pasajes de bus',
+          'Water bill': 'Recibo del agua',
+          'Power bill': 'Recibo de la luz',
+          'Home internet': 'Internet del hogar',
+          'Súper Verdel': 'Súper Verdel',
+          'Caja Ceiba Gold': 'Caja Ceiba Gold',
+          'Personal loan · Banco Guayacán': 'Préstamo personal · Banco Guayacán',
+        };
+        const M = '(−?(?:₡|US\\$)[\\d,.]+)';
+        const ES_PATTERNS = [
+          [/^(\d+)% of your income$/, '$1% de tus ingresos'],
+          [/^(\d+)% of your income assigned$/, '$1% de tus ingresos asignado'],
+          [new RegExp(`^of ${M}$`), 'de $1'],
+          [new RegExp(`^${M} over$`), '$1 de más'],
+          [new RegExp(`^${M} left$`), 'quedan $1'],
+          [new RegExp(`^${M} a month$`), '$1 al mes'],
+          [new RegExp(`^${M} over plan$`), '$1 por encima del plan'],
+          [/^(\d+) lines? over plan$/, (m, n) => `${n} ${n === '1' ? 'rubro pasado' : 'rubros pasados'} del plan`],
+          [/^([\d.]+) months?$/, '$1 meses'],
+          [/^Dec (\d+)$/, '$1 dic'],
+          [/^Closes day (\d+) · due day (\d+)$/, 'Corte el día $1 · pago el día $2'],
+          [/^(\d+)% used$/, '$1% usado'],
+          [/^([\d.]+)% a year$/, '$1% anual'],
+          [/^(\d+) payments left$/, 'Quedan $1 cuotas'],
+          [/^(\d+) months to go$/, 'Faltan $1 meses'],
+          [/^(\d+)% saved$/, '$1% ahorrado'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿₡()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const RATE = 505.4;
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        const num = (v) => Number(String(v).replace(/[^0-9.]/g, '')) || 0;
+        const group3 = (v) => Math.round(v).toLocaleString('en-US');
+
+        /* Household data, amounts in colones per month. */
+        const S = {
+          period: 'month',
+          cur: 'crc',
+          guide: true,
+          reminders: false,
+          income: { salary: 1250000, extras: 85000, taxes: 137500 },
+          groups: [
+            { id: 'essentials', name: 'Essentials', sub: 'What you cannot stop paying', lines: [['Rent', 380000], ['Groceries', 160000], ['Electricity and water', 38500], ['Internet and phone', 29900], ['Bus and fuel', 55000]] },
+            { id: 'lifestyle', name: 'Lifestyle', sub: 'What makes the month yours', lines: [['Eating out', 45000], ['Streaming', 12500], ['Gym', 25000]] },
+            { id: 'savings', name: 'Savings', sub: 'What you set aside before you spend', lines: [['Emergency cushion', 120000], ['Trip to Guanacaste', 40000]] },
+          ],
+          debts: [
+            { kind: 'card', name: 'Banco Arenal Platinum', crc: 184300, usd: 96.5, limit: 900000, cut: 18, due: 3, full: true },
+            { kind: 'loan', name: 'Car loan', brand: 'Banco Guayacán', crc: 4860000, monthly: 128000, rate: 9.5 },
+          ],
+          accounts: [
+            { kind: 'available', name: 'Everyday account', brand: 'Banco Arenal', crc: 312400 },
+            { kind: 'available', name: 'Cash', crc: 18000 },
+            { kind: 'saved', name: 'Emergency savings', brand: 'Caja Ceiba', crc: 1450000 },
+            { kind: 'saved', name: 'Dollar savings', brand: 'Banco Arenal · US$1,200.00', crc: 606480 },
+          ],
+          assets: { property: 0, vehicles: 7200000, investments: 850000 },
+          goals: [
+            { name: 'Trip to Guanacaste', saved: 360000, target: 600000, line: 'Trip to Guanacaste' },
+          ],
+          expenses: [
+            { day: 20, name: 'Pizzería Forno Lucía', line: 'Eating out', crc: 16200 },
+            { day: 19, name: 'Bus fares', line: 'Bus and fuel', crc: 11000, en: true },
+            { day: 18, name: 'Restaurante Jade Nube', line: 'Eating out', crc: 28600 },
+            { day: 16, name: 'Súper Verdel', line: 'Groceries', crc: 47440 },
+            { day: 14, name: 'Ritmolina', line: 'Streaming', crc: 3050 },
+            { day: 13, name: 'Soda La Esquina', line: 'Eating out', crc: 8400 },
+            { day: 12, name: 'Gasolinera El Cruce', line: 'Bus and fuel', crc: 30000 },
+            { day: 11, name: 'Feria del Agricultor', line: 'Groceries', crc: 18500 },
+            { day: 9, name: 'Pantalla Nube', line: 'Streaming', crc: 7900 },
+            { day: 7, name: 'Gimnasio Cuesta Brava', line: 'Gym', crc: 25000 },
+            { day: 6, name: 'Water bill', line: 'Electricity and water', crc: 9850, en: true },
+            { day: 6, name: 'Power bill', line: 'Electricity and water', crc: 24100, en: true },
+            { day: 4, name: 'Súper Verdel', line: 'Groceries', crc: 52300 },
+            { day: 2, name: 'Home internet', line: 'Internet and phone', crc: 29900, en: true },
+            { day: 1, name: 'Rent', line: 'Rent', crc: 380000, en: true },
+          ],
+        };
+
+        const flow = (v) => (S.period === 'half' ? v / 2 : v);
+        const fmt = (crc) => {
+          const neg = crc < 0;
+          const v = Math.abs(crc);
+          const s = S.cur === 'crc' ? `₡${group3(v)}` : `US$${(v / RATE).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          return `${neg ? '−' : ''}${s}`;
+        };
+        const label = (name, user) => (user ? `<span translate="no">${esc(name)}</span>` : esc(name));
+
+        /* Derived figures */
+        const cardMin = (d) => Math.round((d.crc + d.usd * RATE) * 0.05);
+        const debtBalance = (d) => d.crc + (d.usd || 0) * RATE;
+        const debtPay = () => S.debts.reduce((t, d) => t + (d.kind === 'loan' ? d.monthly : d.full ? 0 : cardMin(d)), 0);
+        const net = () => S.income.salary + S.income.extras - S.income.taxes;
+        const groupTotal = (g) => g.lines.reduce((t, l) => t + l[1], 0) + (g.id === 'essentials' ? debtPay() : 0);
+        const assigned = () => S.groups.reduce((t, g) => t + groupTotal(g), 0);
+        const sumAcc = (kind) => S.accounts.filter((a) => a.kind === kind).reduce((t, a) => t + a.crc, 0);
+        const debtTotal = () => S.debts.reduce((t, d) => t + debtBalance(d), 0);
+        const required = () => groupTotal(S.groups[0]);
+        const cushion = () => (required() ? sumAcc('saved') / required() : 0);
+        const worth = () => sumAcc('available') + sumAcc('saved') + S.assets.property + S.assets.vehicles + S.assets.investments - debtTotal();
+        const spendLines = () => S.groups.filter((g) => g.id !== 'savings').flatMap((g) => g.lines);
+        const spentOn = (line) => S.expenses.filter((e) => e.line === line).reduce((t, e) => t + e.crc, 0);
+        const loanMonths = (d) => {
+          const r = d.rate / 1200;
+          if (d.monthly <= d.crc * r) return Infinity;
+          return Math.ceil(-Math.log(1 - (r * d.crc) / d.monthly) / Math.log(1 + r));
+        };
+
+        const STEPS = [
+          { title: 'Add your income', text: 'Your net salary each month and any extras, if you have them.', go: 'Go to Budget', href: '#budget', done: () => S.income.salary + S.income.extras > 0 },
+          { title: 'Add your essential expenses', text: 'Rent, food, utilities and transport: what you pay no matter what each month.', go: 'Go to Budget', href: '#budget', done: () => S.groups[0].lines.length > 0 },
+          { title: 'Record your debts', text: 'What you owe, what you pay each month and the interest on each one.', go: 'Go to Debts', href: '#debts', done: () => S.debts.length > 0 },
+          { title: 'Reach a 3-month cushion', text: 'Savings that cover three months of required expenses. Everyday money does not count.', go: 'Go to Money and savings', href: '#money', done: () => cushion() >= 3 },
+          { title: 'Turn on payment reminders', text: 'A nudge before each card closes and each payment is due.', go: 'Go to Profile', href: '#profile', done: () => S.reminders },
+        ];
+
+        const meter = (name, spent, plan, user) => {
+          const pct = plan ? Math.min(100, Math.round((spent / plan) * 100)) : 100;
+          const over = spent > plan;
+          return `<li class="meter"><div class="meter-head"><span class="meter-name">${label(name, user)}</span><span class="meter-figures"><b>${fmt(spent)}</b> <span>of ${fmt(plan)}</span></span></div><div class="progress" role="progressbar" aria-label="${esc(name)}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" ${over ? 'data-tone="over"' : ''} style="--value: ${pct}%"><span class="progress-fill"></span></div></li>`;
+        };
+        const arrow = '<svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>';
+
+        function render() {
+          const n = net();
+          const a = assigned();
+          const bal = n - a;
+          const pct = n ? Math.round((a / n) * 100) : 0;
+          const values = {
+            net: fmt(flow(n)),
+            assigned: fmt(flow(a)),
+            balance: fmt(flow(bal)),
+            'assigned-pct': String(pct),
+            worth: fmt(worth()),
+            available: fmt(sumAcc('available')),
+            saved: fmt(sumAcc('saved')),
+            money: fmt(sumAcc('available') + sumAcc('saved')),
+            property: fmt(S.assets.property),
+            vehicles: fmt(S.assets.vehicles),
+            investments: fmt(S.assets.investments),
+            debt: fmt(debtTotal()),
+            'debt-neg': fmt(-debtTotal()),
+            'debt-pay': fmt(flow(debtPay())),
+          };
+          $$('[data-m]').forEach((el) => {
+            const v = values[el.dataset.m];
+            if (v !== undefined && el.textContent !== v) el.textContent = v;
+          });
+          const per = S.period === 'half';
+          const PER = {
+            balance: per ? 'Biweekly balance' : 'Monthly balance',
+            net: per ? 'Biweekly net' : 'Monthly net',
+            'income-sub': per ? 'What comes in each fortnight' : 'What comes in each month',
+            pay: per ? 'You pay each fortnight' : 'You pay each month',
+          };
+          $$('[data-per]').forEach((el) => (el.textContent = PER[el.dataset.per]));
+          const bar = $('[data-assigned-bar]');
+          bar.style.setProperty('--value', `${Math.min(100, pct)}%`);
+          bar.setAttribute('aria-valuenow', String(pct));
+          const badge = $('[data-summary-badge]');
+          badge.dataset.tone = bal < 0 ? 'destructive' : bal === 0 ? 'success' : 'primary';
+          badge.textContent = bal < 0 ? 'Over plan' : bal === 0 ? 'Every colón has a job' : 'Still to assign';
+
+          /* Steps and next step */
+          const done = STEPS.map((s) => s.done());
+          const current = done.indexOf(false);
+          const count = done.filter(Boolean).length;
+          $('[data-steps-done]').textContent = String(count);
+          const sb = $('[data-steps-bar]');
+          sb.style.setProperty('--value', `${count * 20}%`);
+          sb.setAttribute('aria-valuenow', String(count));
+          $('[data-steps]').innerHTML = STEPS.map((s, i) => {
+            const state = done[i] ? 'done' : i === current ? 'current' : 'todo';
+            const num = done[i] ? '<svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>' : String(i + 1);
+            const foot = done[i] ? '<span class="step-note">Done</span>' : `<a class="btn ${state === 'current' ? 'btn-primary' : ''} btn-sm step-action" href="${s.href}">${arrow}<span>${s.go}</span></a>`;
+            return `<li class="step" data-state="${state}"><span class="step-num">${num}</span><b class="step-title">${s.title}</b><p class="step-text">${s.text}</p>${foot}</li>`;
+          }).join('');
+          $('[data-guide]').hidden = !S.guide;
+          $('[data-guide-off]').hidden = S.guide;
+          $('[data-guide-switch]').checked = S.guide;
+          const step = STEPS[current];
+          $('[data-next-title]').textContent = step ? step.title : 'You are all set';
+          if (!step) $('[data-next-text]').textContent = 'Your plan is complete. Check back each payday to note expenses and keep the balance at zero.';
+          else if (current === 3) $('[data-next-text]').innerHTML = `<span>You have</span> <b>${cushion().toFixed(1)} months</b> <span>saved. Keep setting aside your Emergency cushion line to get there.</span>`;
+          else $('[data-next-text]').textContent = step.text;
+          const act = $('[data-next-action]');
+          act.href = step ? step.href : '#expenses';
+          act.querySelector('span').textContent = step ? step.go : 'See expenses';
+
+          /* Budget groups */
+          $$('[data-income]').forEach((input) => {
+            if (document.activeElement !== input) input.value = group3(S.income[input.dataset.income]);
+          });
+          $('[data-groups]').innerHTML = S.groups.map((g) => {
+            const total = groupTotal(g);
+            const share = n ? Math.round((total / n) * 100) : 0;
+            const lines = g.lines.map(([name, amt, user]) => `<li class="line"><span class="line-name">${label(name, user)}</span><b class="line-amount">${fmt(flow(amt))}</b></li>`);
+            if (g.id === 'essentials') lines.push(`<li class="line"><span class="line-name"><span>Debt payments</span> <a class="link" href="#debts">(edit in Debts)</a></span><b class="line-amount">${fmt(flow(debtPay()))}</b></li>`);
+            if (!lines.length) lines.push('<li class="line line-empty">No budget lines yet. Add the first one.</li>');
+            return `<section class="card"><header class="card-header"><div><h2 class="card-title">${g.name}</h2><p class="card-sub">${g.sub}</p></div><div class="card-aside"><b class="card-amount">${fmt(flow(total))}</b><span class="card-sub">${share}% of your income</span></div></header><ul class="lines">${lines.join('')}</ul><div class="card-foot"><button class="btn btn-dashed" type="button" data-add="line" data-group="${g.id}"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add budget line</button></div></section>`;
+          }).join('');
+
+          /* Expenses */
+          const lines = spendLines();
+          const planned = lines.reduce((t, l) => t + l[1], 0);
+          const spent = lines.reduce((t, l) => t + spentOn(l[0]), 0);
+          $('[data-m="spent"]').textContent = fmt(spent);
+          $('[data-m="planned"]').textContent = fmt(planned);
+          $('[data-m="left"]').textContent = fmt(planned - spent);
+          const overLines = lines.filter((l) => spentOn(l[0]) > l[1]).length;
+          $('[data-over-note]').textContent = overLines ? `${overLines} ${overLines === 1 ? 'line' : 'lines'} over plan` : 'Every line is on track';
+          $('[data-meters]').innerHTML = lines.map(([name, plan, user]) => meter(name, spentOn(name), plan, user)).join('');
+          const top = [...lines].filter((l) => l[0] !== 'Rent').sort((x, y) => spentOn(y[0]) / y[1] - spentOn(x[0]) / x[1]).slice(0, 4);
+          $('[data-top-meters]').innerHTML = top.map(([name, plan, user]) => meter(name, spentOn(name), plan, user)).join('');
+          $('[data-expenses]').innerHTML = S.expenses.slice(0, 9).map((e) => `<li class="line"><span class="line-name" style="display: grid; gap: 0"><span ${e.en ? '' : 'translate="no"'}>${esc(e.name)}</span><small><span>${esc(e.line)}</span> · <span>Dec ${e.day}</span></small></span><b class="line-amount">${fmt(e.crc)}</b></li>`).join('');
+
+          /* Debts */
+          $('[data-debts]').innerHTML = S.debts.length
+            ? S.debts.map((d, i) => {
+                if (d.kind === 'card') {
+                  const used = Math.round((debtBalance(d) / d.limit) * 100);
+                  return `<section class="card debt-card"><div class="debt-head"><span class="debt-icon"><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg></span><div><h2 class="card-title" translate="no">${esc(d.name)}</h2><p class="card-sub">Credit card</p></div><span class="badge" data-tone="${d.full ? 'success' : 'warning'}">${d.full ? 'Paid in full' : 'Carries a balance'}</span></div><dl class="ledger"><div class="ledger-row"><dt>Balance in colones</dt><dd>₡${group3(d.crc)}</dd></div><div class="ledger-row"><dt>Balance in dollars</dt><dd>US$${d.usd.toFixed(2)}</dd></div><div class="ledger-row"><dt>Limit</dt><dd>${fmt(d.limit)}</dd></div>${d.full ? '' : `<div class="ledger-row"><dt>Minimum payment</dt><dd>${fmt(flow(cardMin(d)))}</dd></div>`}</dl><div class="progress" role="progressbar" aria-label="Limit" aria-valuenow="${used}" aria-valuemin="0" aria-valuemax="100" style="--value: ${Math.min(100, used)}%"><span class="progress-fill"></span></div><div class="row"><span class="source">${used}% used</span><span class="source">Closes day ${d.cut} · due day ${d.due}</span></div><label class="switch"><input type="checkbox" role="switch" data-full="${i}" ${d.full ? 'checked' : ''} /><span class="switch-track"></span>I pay it in full every month</label></section>`;
+                }
+                const months = loanMonths(d);
+                const sub = d.brand ? `<span translate="no">${esc(d.brand)}</span>` : '<span>Loan</span>';
+                return `<section class="card debt-card"><div class="debt-head"><span class="debt-icon"><svg class="icon" aria-hidden="true"><use href="#i-landmark" /></svg></span><div><h2 class="card-title">${label(d.name, d.user)}</h2><p class="card-sub">${sub}</p></div><span class="badge" data-tone="${months === Infinity ? 'destructive' : 'primary'}">${months === Infinity ? 'The payment does not cover the interest' : `${months} payments left`}</span></div><dl class="ledger"><div class="ledger-row"><dt>What you owe</dt><dd>${fmt(d.crc)}</dd></div><div class="ledger-row"><dt>Monthly payment</dt><dd>${fmt(d.monthly)}</dd></div><div class="ledger-row"><dt>Annual rate</dt><dd>${d.rate}% a year</dd></div></dl></section>`;
+              }).join('')
+            : '<p class="empty-note">No cards or debts recorded. Add your credit cards or loans here.</p>';
+
+          /* Money */
+          $('[data-accounts]').innerHTML = S.accounts.length
+            ? S.accounts.map((acc) => `<li class="line"><span class="line-name" style="display: grid; gap: 0">${label(acc.name, acc.user)}<small><span>${acc.kind === 'saved' ? 'Saved' : 'Available'}</span>${acc.brand ? ` · <span translate="no">${esc(acc.brand)}</span>` : ''}</small></span><b class="line-amount">${fmt(acc.crc)}</b></li>`).join('')
+            : '<li class="line line-empty">You have not noted any money yet.</li>';
+          const c = cushion();
+          $('[data-cushion]').textContent = `${c.toFixed(1)} months`;
+          const cb = $('[data-cushion-badge]');
+          cb.dataset.tone = c >= 3 ? 'success' : 'warning';
+          cb.textContent = c >= 3 ? 'Healthy cushion' : 'Below 3 months';
+          const cbar = $('[data-cushion-bar]');
+          cbar.style.setProperty('--value', `${Math.min(100, (c / 6) * 100)}%`);
+          cbar.setAttribute('aria-valuenow', c.toFixed(1));
+          const target = required() * 3;
+          const goals = [{ name: 'Emergency cushion (3 months)', saved: sumAcc('saved'), target, line: 'Emergency cushion' }, ...S.goals];
+          $('[data-goals]').innerHTML = goals.map((g) => {
+            const per = S.groups[2].lines.find((l) => l[0] === g.line);
+            const pctG = Math.min(100, Math.round((g.saved / g.target) * 100));
+            return `<li class="meter"><div class="meter-head"><span class="meter-name">${esc(g.name)}</span><span class="meter-figures"><b>${fmt(g.saved)}</b> <span>of ${fmt(g.target)}</span></span></div><div class="progress" role="progressbar" aria-label="${esc(g.name)}" aria-valuenow="${pctG}" aria-valuemin="0" aria-valuemax="100" ${pctG >= 100 ? 'data-tone="success"' : ''} style="--value: ${pctG}%"><span class="progress-fill"></span></div><div class="row"><span class="source">${pctG}% saved</span>${per ? `<span class="source">${fmt(per[1])} a month</span>` : ''}</div></li>`;
+          }).join('');
+          $('[data-reminders]').checked = S.reminders;
+          $('[data-pref="period"]').value = S.period;
+          $('[data-pref="cur"]').value = S.cur;
+        }
+
+        /* Theme, toast, drawer */
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); toast(t.dataset.toast); } });
+
+        const app = $('[data-app]');
+        const scrim = $('[data-scrim]');
+        const menu = $('[data-menu]');
+        const drawer = (open) => {
+          app.classList.toggle('is-drawer', open);
+          menu.setAttribute('aria-expanded', String(open));
+          menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          if (open) { scrim.hidden = false; requestAnimationFrame(() => scrim.classList.add('is-in')); }
+          else { scrim.classList.remove('is-in'); setTimeout(() => { if (!app.classList.contains('is-drawer')) scrim.hidden = true; }, 240); }
+        };
+        menu.addEventListener('click', () => drawer(!app.classList.contains('is-drawer')));
+        scrim.addEventListener('click', () => drawer(false));
+
+        /* Screens */
+        const SCREENS = ['overview', 'budget', 'expenses', 'debts', 'money', 'profile', 'kit'];
+        const showView = () => {
+          const id = location.hash.slice(1);
+          const view = SCREENS.includes(id) ? id : 'overview';
+          $$('[data-screen]').forEach((el) => (el.hidden = el.dataset.screen !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          if (app.classList.contains('is-drawer')) drawer(false);
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Top bar segments */
+        const segment = (sel, key, after) => $(sel).addEventListener('click', (e) => {
+          const b = e.target.closest('.segment');
+          if (!b) return;
+          S[key] = b.dataset.value;
+          $$('.segment', e.currentTarget).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          render();
+        });
+        segment('[data-period]', 'period');
+        segment('[data-currency]', 'cur');
+        const syncSegments = () => {
+          $$('[data-period] .segment').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.value === S.period)));
+          $$('[data-currency] .segment').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.value === S.cur)));
+        };
+        $$('[data-kit-seg]').forEach((g) => g.addEventListener('click', (e) => {
+          const b = e.target.closest('.segment');
+          if (b) $$('.segment', g).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        }));
+
+        /* Budget inputs */
+        $$('[data-income]').forEach((input) => {
+          input.addEventListener('focus', () => (input.value = String(S.income[input.dataset.income])));
+          input.addEventListener('change', () => { S.income[input.dataset.income] = num(input.value); render(); toast('Income updated'); });
+          input.addEventListener('blur', () => (input.value = group3(S.income[input.dataset.income])));
+        });
+        $('[data-payday]').addEventListener('change', () => toast('Payday saved'));
+
+        /* Guide, reminders, preferences, card switches */
+        document.addEventListener('click', (e) => {
+          if (e.target.closest('[data-guide-toggle]')) { S.guide = !S.guide; render(); }
+        });
+        $('[data-guide-switch]').addEventListener('change', (e) => { S.guide = e.target.checked; render(); });
+        $('[data-reminders]').addEventListener('change', (e) => { S.reminders = e.target.checked; render(); toast(S.reminders ? 'Reminders on' : 'Reminders off'); });
+        $('[data-save-prefs]').addEventListener('click', () => {
+          S.period = $('[data-pref="period"]').value;
+          S.cur = $('[data-pref="cur"]').value;
+          syncSegments();
+          render();
+          toast('Preferences saved');
+        });
+        $('[data-debts]').addEventListener('change', (e) => {
+          const sw = e.target.closest('[data-full]');
+          if (!sw) return;
+          S.debts[Number(sw.dataset.full)].full = sw.checked;
+          render();
+          toast(sw.checked ? 'Card set to paid in full' : 'Card set to carry a balance');
+        });
+
+        /* Add dialog */
+        const FORMS = {
+          line: { eyebrow: 'Budget', title: 'Add budget line', name: 'Name', placeholder: 'Pet care', amount: 'Planned each month', select: 'Group', options: () => S.groups.map((g) => [g.id, g.name]), submit: 'Add line', toast: 'Budget line added' },
+          expense: { eyebrow: 'This month', title: 'Add expense', name: 'Description', placeholder: 'Súper Verdel', amount: 'Amount', select: 'Budget line', options: () => spendLines().map((l) => [l[0], l[0]]), submit: 'Save expense', toast: 'Expense saved' },
+          card: { eyebrow: 'Debts', title: 'Add credit card', name: 'Card name', placeholder: 'Caja Ceiba Gold', amount: 'Balance in colones', select: 'Payment habit', options: () => [['full', 'I pay it in full every month'], ['part', 'I pay part of it']], submit: 'Add card', toast: 'Card added' },
+          loan: { eyebrow: 'Debts', title: 'Add loan or debt', name: 'Name', placeholder: 'Personal loan · Banco Guayacán', amount: 'What you owe today', amount2: 'Monthly payment', submit: 'Add loan', toast: 'Loan added' },
+          available: { eyebrow: 'Money and savings', title: 'Add available money', name: 'Account or place', placeholder: 'Cash at home', amount: 'Amount today', submit: 'Add money', toast: 'Money noted' },
+          saved: { eyebrow: 'Money and savings', title: 'Add savings account', name: 'Account or place', placeholder: 'Emergency savings', amount: 'Amount today', submit: 'Add account', toast: 'Account added' },
+        };
+        const dlg = $('#dialog-add');
+        let mode = 'line';
+        let last = null;
+        const setD = (k, v) => { const el = $(`[data-d="${k}"]`, dlg); if (el.textContent !== v) el.textContent = v; };
+        const hint = (id, msg) => { const h = $(`#${id}-hint`); h.hidden = !msg; h.className = msg ? 'field-error' : 'field-hint'; h.textContent = msg || ''; $(`#${id}`).setAttribute('aria-invalid', String(Boolean(msg))); };
+        const openAdd = (kind, groupId) => {
+          const f = FORMS[kind];
+          mode = kind;
+          setD('eyebrow', f.eyebrow); setD('title', f.title); setD('name-label', f.name); setD('amount-label', f.amount); setD('submit', f.submit);
+          $('#add-name').placeholder = f.placeholder;
+          $('#add-name').value = '';
+          $('#add-amount').value = '';
+          $('#add-amount2').value = '';
+          ['add-name', 'add-amount', 'add-amount2'].forEach((id) => hint(id, ''));
+          $('[data-amount2-field]', dlg).hidden = !f.amount2;
+          if (f.amount2) setD('amount2-label', f.amount2);
+          $('[data-select-field]', dlg).hidden = !f.select;
+          if (f.select) {
+            setD('select-label', f.select);
+            $('#add-select').innerHTML = f.options().map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+            if (groupId) $('#add-select').value = groupId;
+          }
+          last = document.activeElement;
+          dlg.hidden = false;
+          requestAnimationFrame(() => dlg.classList.add('is-open'));
+          setTimeout(() => $('#add-name').focus(), 60);
+        };
+        const closeAdd = () => { dlg.classList.remove('is-open'); setTimeout(() => { dlg.hidden = true; last?.focus(); }, 360); };
+        document.addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (b) openAdd(b.dataset.add, b.dataset.group); });
+        dlg.addEventListener('click', (e) => (e.target === dlg || e.target.closest('[data-close]')) && closeAdd());
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          if (!dlg.hidden) closeAdd();
+          else if (app.classList.contains('is-drawer')) drawer(false);
+        });
+        $('form', dlg).addEventListener('submit', (e) => {
+          e.preventDefault();
+          const f = FORMS[mode];
+          const name = $('#add-name').value.trim();
+          const amount = num($('#add-amount').value);
+          const amount2 = num($('#add-amount2').value);
+          const badName = !name;
+          const badAmount = amount <= 0;
+          const badAmount2 = Boolean(f.amount2) && (amount2 <= 0 || amount2 >= amount);
+          hint('add-name', badName ? 'Give it a name.' : '');
+          hint('add-amount', badAmount ? 'Enter an amount above zero.' : '');
+          hint('add-amount2', badAmount2 ? 'The payment must be above zero and below what you owe.' : '');
+          if (badName) return $('#add-name').focus();
+          if (badAmount) return $('#add-amount').focus();
+          if (badAmount2) return $('#add-amount2').focus();
+          const sel = $('#add-select').value;
+          if (mode === 'line') S.groups.find((g) => g.id === sel).lines.push([name, amount, true]);
+          if (mode === 'expense') S.expenses.unshift({ day: 21, name, line: sel, crc: amount });
+          if (mode === 'card') S.debts.push({ kind: 'card', name, crc: amount, usd: 0, limit: Math.max(500000, Math.ceil((amount * 2) / 100000) * 100000), cut: 15, due: 30, full: sel === 'full' });
+          if (mode === 'loan') S.debts.push({ kind: 'loan', name, user: true, crc: amount, monthly: amount2, rate: 12 });
+          if (mode === 'available' || mode === 'saved') S.accounts.push({ kind: mode, name, user: true, crc: amount });
+          render();
+          closeAdd();
+          toast(f.toast);
+        });
+
+        /* UI kit tokens */
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'primary-foreground', 'secondary', 'accent', 'border', 'input', 'ring', 'success', 'warning', 'destructive', 'brand-text', 'navy-1', 'navy-2', 'navy-muted', 'contour', 'glass', 'logo-green', 'logo-blue', 'structure', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token" translate="no"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        render();
+        showView();
+      })();
+    </script>
+  </body>
+</html>

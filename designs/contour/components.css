@@ -1,0 +1,1188 @@
+/* Contour, components.css
+ * Component recipes for designs/contour. Load after tokens.css.
+ * A household ledger on a topographic map: translucent white cards, pill controls, one Harbor Navy.
+ * Every rule reads tokens only, so light and dark mode need no extra code.
+ */
+
+/* ==========================================================================
+   Contour map
+   <div class="contour" aria-hidden="true"></div>  <!-- first child of <body>: thin topographic lines over the fog canvas -->
+   ========================================================================== */
+.contour {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--background);
+}
+.contour::before,
+.metric-navy::before,
+.balance-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--contour);
+  /* Original artwork: these contour lines were procedurally generated for this project, not traced from a real map. */
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 600' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M840 47L840 47M840 30L840 30M216 390L216 390M848 16L848 16M248 367L248 367M824 8L824 8M240 358L240 358M807 0Q785 16 778 28Q771 40 769 56Q767 72 771 88Q775 104 784 115Q792 126 804 135Q816 143 832 149Q848 155 860 156Q872 158 884 155Q896 152 908 144Q920 136 928 124Q935 112 938 100Q940 88 939 76Q938 64 933 51Q928 39 919 27Q909 16 897 8L884 0M240 349L240 349M779 0Q760 23 756 35Q753 48 754 68Q755 88 761 104Q766 120 774 128Q782 136 797 144Q812 152 830 159Q848 165 860 167Q872 168 884 166Q896 164 908 157Q920 151 930 139Q939 128 944 116Q949 104 949 88Q950 72 947 60Q944 48 936 35Q928 21 917 11L906 0M240 341L240 341M750 0Q738 24 737 36Q735 48 740 88Q745 128 749 136Q754 144 801 160Q848 175 868 176Q888 177 900 174Q912 170 924 161Q935 152 944 140Q952 128 956 115L960 103M923 0Q948 32 954 49L960 67M240 333L240 333M8 534L8 534M717 0Q713 32 719 64Q724 96 724 120Q724 144 726 150Q728 155 732 159Q736 163 760 165Q784 167 820 177Q856 188 872 189Q888 189 900 186Q912 183 920 179Q928 174 936 167Q944 160 952 149L960 138M939 0L960 32M232 328L232 328M0 578Q16 578 26 573Q36 568 43 556Q51 544 53 532Q55 520 54 512Q52 504 46 501Q40 497 28 499Q16 500 8 504L0 508M677 0Q705 88 707 120Q709 152 714 160Q718 168 723 172Q728 176 736 178Q744 179 768 180Q792 180 824 190Q856 199 872 201Q888 202 900 200Q912 198 920 194Q928 190 944 176L960 162M0 594Q24 593 36 586Q48 578 55 569Q62 560 74 536Q87 512 95 505Q104 499 160 485Q216 471 232 464Q248 457 260 450Q272 442 283 433Q294 424 305 412Q315 400 322 388Q329 376 331 368Q334 360 332 352Q331 344 326 338Q320 333 306 326Q292 320 278 317Q264 314 252 315Q240 316 216 325Q192 334 184 334Q176 333 156 329Q136 324 120 326Q105 328 99 332Q94 336 89 344Q84 352 73 392Q62 432 56 444Q51 456 42 464Q32 472 16 481L0 489M637 0Q660 32 668 48Q677 64 683 80Q689 96 694 128Q699 160 703 168Q708 176 714 181Q720 185 732 188Q744 191 768 191Q792 192 824 202Q856 213 872 215Q888 218 900 216Q912 215 920 212Q928 209 944 197L960 186M680 276L680 276M44 600Q64 581 80 557Q96 533 104 525Q112 518 125 511Q139 504 185 488Q232 472 248 463Q264 454 279 443Q293 432 305 420Q317 408 328 392Q339 376 344 364Q348 352 347 344Q346 336 343 332Q340 328 332 324Q325 320 294 313Q264 306 252 306Q240 306 216 315Q192 324 160 318Q128 312 112 314Q96 316 92 318Q88 321 82 328Q77 336 68 368Q60 400 53 416Q47 432 39 441Q32 451 16 462L0 473M599 0Q632 32 644 48Q655 64 664 84Q673 104 681 136Q689 168 694 176Q700 184 706 189Q712 194 724 198Q736 201 764 203Q792 204 828 218Q864 231 880 235Q896 238 912 236Q928 234 944 224L960 214M680 262L680 262M67 600Q109 544 118 536Q127 528 141 520Q155 512 201 491Q248 470 275 451Q301 432 317 416Q332 400 343 384Q355 368 359 356Q364 344 364 336Q364 328 361 324Q359 320 352 315Q344 311 300 303Q256 296 244 297Q232 298 216 304Q200 310 192 311Q184 312 156 307Q128 301 108 301Q88 302 80 306Q72 311 69 316Q67 320 60 352Q54 384 47 402Q40 419 32 429Q24 439 12 448L0 457M562 0Q608 36 620 50Q633 64 643 84Q654 104 666 140Q678 176 684 184Q690 192 697 198Q704 205 716 209Q728 213 752 214Q776 215 788 218Q800 221 860 251Q920 281 932 282Q944 283 952 277L960 272M688 248L688 248M89 600Q118 560 130 548Q142 536 203 502Q264 467 295 442Q326 416 340 400Q354 384 364 368Q375 352 378 340Q381 328 379 320Q377 312 372 307Q368 302 360 299Q352 296 328 295Q304 294 280 291Q256 287 244 287Q232 287 208 293Q184 299 136 291Q88 284 76 284Q64 284 60 286Q56 288 53 292Q50 296 49 328Q48 360 44 378Q40 395 32 409Q24 422 12 432L0 442M527 0Q584 40 600 56Q616 72 625 88Q634 104 647 140Q661 176 672 196Q684 216 684 220Q684 224 670 237Q656 250 650 261Q645 272 644 284Q644 296 648 304Q652 312 656 316Q660 320 666 323Q672 327 680 328Q688 330 696 329Q704 329 713 324Q722 320 728 312Q734 304 736 296Q738 288 734 264Q729 240 735 236Q741 232 755 231Q768 231 783 235Q798 240 811 248Q824 256 865 292Q905 328 921 335Q936 342 948 345L960 348M113 600Q134 568 145 556Q156 544 218 503Q280 463 311 435Q342 408 356 392Q370 376 379 364Q387 352 391 340Q395 328 394 320Q393 312 389 303Q384 295 380 291Q376 288 368 285Q360 282 332 283Q304 284 268 280Q232 276 204 280Q176 285 144 280Q112 275 92 265Q71 256 36 228L0 199M0 427Q16 413 23 403Q30 392 32 384Q35 376 36 364Q37 352 35 340Q33 328 29 318Q24 308 20 303Q16 299 8 293L0 288M17 0Q8 16 4 27L0 39M494 0Q576 57 587 68Q598 80 606 92Q613 104 632 156Q652 208 652 216Q652 224 645 240Q638 256 636 268Q634 280 636 292Q639 304 647 314Q656 325 664 329Q672 333 680 334Q688 336 696 336Q704 335 714 332Q725 328 730 324Q735 320 741 312Q747 304 754 284Q760 265 764 262Q768 259 772 259Q776 259 789 266Q801 272 824 296Q847 320 860 330Q872 340 892 349Q912 359 936 368L960 376M138 600Q157 568 167 556Q178 544 237 500Q296 457 335 420Q374 384 388 364Q402 344 405 332Q408 320 406 312Q405 304 397 292Q389 280 382 276Q376 271 368 269Q360 267 328 270Q296 273 264 268Q232 264 196 268Q160 272 144 270Q128 267 116 261Q104 256 95 248Q85 240 80 232Q74 224 44 172Q14 120 7 100L0 80M0 410Q17 392 20 384Q23 376 24 368Q25 360 20 345Q16 331 8 324L0 317M688 516L688 516M121 0Q104 11 96 19Q88 27 83 38Q77 48 76 56Q75 64 83 100Q90 136 92 172Q93 208 96 216Q99 224 105 232Q110 240 123 248Q136 256 148 258Q160 260 192 255Q224 250 260 256Q296 261 324 257Q352 253 360 253Q368 254 376 257Q384 260 392 266Q400 273 405 281Q411 288 415 300Q419 312 419 320Q419 328 416 336Q414 344 402 360Q391 376 351 413Q312 450 258 493Q205 536 191 552Q178 568 170 584L163 600M460 0Q552 60 563 70Q574 80 583 92Q591 104 598 120Q604 136 614 176Q625 216 624 244Q623 272 625 284Q627 296 630 304Q634 312 641 319Q648 327 664 334Q680 340 696 340Q712 341 724 337Q736 333 752 322Q768 311 776 309Q784 308 815 330Q846 352 903 374L960 396M0 389Q9 368 8 360Q7 352 3 347L0 343M688 502L688 502M359 0Q315 16 294 32Q273 48 265 60Q257 72 249 100Q241 128 236 136Q231 144 224 148Q216 152 196 152Q176 152 164 154Q152 156 143 162Q135 168 127 180Q120 192 119 200Q119 208 121 216Q124 224 130 230Q136 237 144 240Q152 243 164 243Q176 243 200 237Q224 231 256 238Q288 245 320 241Q352 237 364 239Q376 241 384 245Q392 249 400 257Q408 264 416 276Q423 288 427 300Q431 312 430 324Q429 336 419 352Q409 368 384 392Q359 416 290 476Q221 536 209 552Q197 568 191 584L185 600M412 0Q448 11 468 22Q488 34 514 53Q540 72 554 87Q568 103 577 123Q585 144 599 216Q613 288 618 300Q624 312 631 320Q638 328 651 335Q664 342 676 344Q688 347 704 347Q720 347 740 344Q760 341 768 342Q776 343 800 355Q824 367 868 378Q912 389 936 401L960 412M680 495L680 495M960 426Q936 410 920 404Q904 397 888 394Q872 391 838 387Q804 384 778 372Q752 360 712 355Q672 350 654 343Q636 336 623 324Q610 312 603 300Q597 288 581 216Q565 144 560 132Q556 120 548 108Q540 96 517 76Q495 56 472 41Q448 26 428 20Q408 14 388 15Q368 16 357 20Q345 24 337 30Q328 35 318 46Q308 56 304 64Q299 72 295 84Q291 96 288 124Q284 152 278 176Q272 200 273 204Q275 208 281 213Q288 219 296 220Q304 222 332 221Q360 221 372 225Q384 229 392 234Q400 239 408 248Q416 256 426 272Q435 288 439 300Q443 312 442 324Q441 336 434 348Q427 360 415 372Q404 384 323 456Q242 528 228 548Q214 568 210 584L205 600M707 600Q725 560 727 540Q729 520 724 508Q720 496 716 492Q712 489 704 487Q696 485 684 487Q672 489 665 492Q659 496 656 500Q652 504 650 516Q648 528 650 552Q653 576 651 584Q650 592 647 596L645 600M960 440Q936 420 916 412Q896 404 880 402Q864 400 832 402Q800 404 792 403Q784 402 759 385Q734 368 691 359Q648 350 627 339Q606 328 598 320Q589 312 581 300Q574 288 562 224Q550 160 544 144Q538 128 531 116Q523 104 508 88Q492 72 470 56Q448 40 428 33Q408 26 392 27Q376 27 360 35Q344 42 337 49Q330 56 325 64Q320 72 315 92Q311 112 313 136Q316 160 322 172Q328 184 360 200Q392 216 404 227Q416 237 434 267Q452 296 454 304Q457 312 457 320Q457 328 454 336Q451 344 441 356Q431 368 367 424Q302 480 279 504Q255 528 242 548Q230 568 227 584L224 600M725 600Q735 544 734 524Q733 504 731 498Q728 491 724 487Q720 483 708 480Q696 478 680 480Q664 483 654 490Q645 496 642 504Q639 512 641 536Q642 560 641 568Q640 576 633 584Q627 592 616 596L606 600M960 454Q948 440 938 432Q928 425 908 418Q888 410 868 410Q848 410 816 417Q784 424 776 423Q768 421 752 403Q736 384 728 378Q720 373 672 362Q625 352 597 340Q569 328 565 324Q560 320 555 312Q551 304 550 272Q549 240 547 224Q544 208 536 181Q528 154 520 137Q512 120 496 100Q480 80 464 67Q448 53 432 46Q416 38 400 38Q384 37 370 43Q357 48 346 60Q335 72 331 88Q326 104 328 120Q330 136 336 148Q342 160 347 166Q352 172 376 187Q400 203 412 215Q424 226 446 261Q467 296 471 304Q475 312 475 320Q476 328 472 336Q468 344 461 352Q454 360 396 408Q338 456 309 484Q280 512 270 524Q261 536 254 548Q248 560 245 572Q242 584 242 592L242 600M741 600Q742 520 740 504Q738 488 733 481Q728 474 716 472Q704 470 680 473Q656 477 646 482Q635 488 632 496Q628 504 630 532Q632 560 628 568Q624 577 616 581Q608 586 584 588Q560 590 549 595L538 600M960 569L940 600M384 48L384 48M960 471Q945 448 937 441Q928 433 916 427Q904 421 892 419Q880 417 860 419Q840 421 796 438Q752 456 748 452Q745 448 744 436Q743 424 738 412Q734 400 727 392Q721 384 714 380Q707 376 689 372Q672 368 632 365Q592 362 560 352Q528 341 520 340Q512 339 500 344Q488 350 448 378Q408 407 377 431Q346 456 325 476Q304 496 291 512Q278 528 271 540Q264 552 261 564Q258 576 259 588L260 600M757 600Q751 584 750 572Q749 560 750 508Q751 456 748 453Q744 449 738 453Q732 456 686 463Q640 470 632 473Q624 476 620 480Q616 485 614 490Q613 496 617 520Q622 544 619 554Q616 565 608 569Q600 573 576 574Q552 576 534 588L517 600M960 544Q944 575 934 588L924 600M376 61L376 61M499 600Q552 558 560 556Q568 554 584 553Q600 552 602 544Q604 536 598 520Q592 504 592 496Q592 488 594 480Q596 472 602 465Q608 458 616 457Q624 456 644 458Q664 459 680 457Q696 455 708 449Q720 443 724 434Q728 424 727 416Q725 408 720 400Q715 392 710 388Q704 383 696 380Q688 377 668 376Q648 374 620 381Q592 387 564 378Q536 368 524 366Q512 364 496 368Q480 371 460 382Q440 393 408 416Q376 439 348 464Q321 488 307 504Q294 520 287 532Q280 544 276 560Q273 576 275 588L277 600M905 600Q930 576 940 560Q950 544 954 528Q958 512 958 500Q957 488 953 476Q948 464 938 453Q928 441 916 435Q904 428 888 426Q872 423 860 425Q848 427 836 432Q824 437 801 450Q779 464 772 472Q764 480 761 492Q758 504 757 528Q756 552 759 564Q761 576 768 588L776 600M384 70L384 70M482 600Q560 528 564 520Q567 512 574 476Q581 440 577 428Q574 416 566 408Q557 400 543 392Q528 385 516 383Q504 381 488 384Q472 387 452 397Q432 407 404 427Q376 447 353 467Q329 488 317 504Q304 520 298 532Q291 544 289 560Q287 576 291 588L295 600M656 382L656 382M879 600Q904 586 917 573Q930 560 937 548Q944 535 947 520Q951 504 949 492Q947 480 941 468Q934 456 923 447Q912 438 896 434Q880 430 864 432Q848 435 836 441Q824 447 804 462Q784 478 777 487Q770 496 767 512Q764 528 766 545Q768 561 776 574Q784 586 795 593L806 600M384 86L384 86M664 391L664 391M465 600Q504 568 522 548Q539 528 545 516Q552 504 555 488Q559 472 559 456Q559 440 553 428Q547 416 535 408Q524 400 510 397Q496 394 480 397Q464 400 444 410Q424 420 399 438Q374 456 353 476Q331 496 320 512Q309 528 305 540Q301 552 301 564Q301 576 307 588L313 600M856 439L856 439M446 600Q480 577 493 565Q506 552 518 536Q530 520 536 504Q543 488 544 472Q545 456 541 444Q538 432 529 423Q520 415 512 411Q504 408 496 407Q488 406 472 410Q456 413 436 423Q416 434 392 452Q368 469 351 487Q334 504 326 520Q317 536 315 548Q313 560 316 572Q320 584 327 592L334 600M664 406L664 406M856 446L856 446M418 600Q455 584 470 572Q485 560 499 544Q512 528 520 512Q528 496 530 480Q532 464 528 452Q525 440 514 431Q504 422 492 420Q480 418 464 422Q448 426 428 436Q408 447 387 464Q366 480 353 496Q339 512 333 528Q326 544 327 556Q328 568 336 579Q344 590 354 595L363 600M856 453L856 453M464 431L464 431M872 455L872 455M448 446L448 446M872 463L872 463M432 463L432 463M872 471L872 471M432 478L432 478M872 485L872 485' fill='none' stroke='black' stroke-width='0.9'/%3E%3C/svg%3E");
+  mask-position: center;
+  mask-size: cover;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Icon
+   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet" /></svg>  <!-- Lucide paths · icon-sm -->
+   ========================================================================== */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-sm {
+  width: 16px;
+  height: 16px;
+}
+
+/* ==========================================================================
+   Sidebar
+   <aside class="sidebar"><a class="brand" href="#">…</a><p class="nav-label">Menu</p><nav class="nav"><a class="nav-item" href="#" aria-current="page"><svg class="icon">…</svg>Overview</a>…</nav></aside>
+   ========================================================================== */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 18px;
+  border-radius: var(--radius-xl);
+  background: var(--glass);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px 14px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.brand-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.brand-version {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.nav-label {
+  margin: 16px 10px 6px;
+  color: var(--muted-foreground);
+  font-family: var(--font-body);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+.nav {
+  display: grid;
+  gap: 2px;
+}
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: var(--muted-foreground);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.nav-item:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.nav-item[aria-current="page"] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.nav-item[aria-current="page"] .icon {
+  color: var(--brand-text);
+}
+.nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -18px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+.nav-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Top bar
+   <header class="topbar"><div class="topbar-group">…segmented controls…</div><div class="topbar-group">…icon button, avatar…</div></header>  <!-- a translucent strip above the workspace -->
+   ========================================================================== */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--glass) 55%, transparent);
+}
+.topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 0 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.profile-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Workspace
+   <main class="workspace"><div class="workspace-inner">…page…</div></main>  <!-- the large translucent panel that holds every page -->
+   ========================================================================== */
+.workspace {
+  min-width: 0;
+  padding: 28px 32px 40px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--glass) 45%, transparent);
+  box-sizing: border-box;
+}
+.workspace-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.workspace-narrow {
+  max-width: 880px;
+}
+
+/* ==========================================================================
+   Segmented control
+   <div class="segmented" role="group" aria-label="Period"><button class="segment" type="button" aria-pressed="true">Monthly</button><button class="segment" type="button" aria-pressed="false">Biweekly</button></div>  <!-- segment-round for a symbol -->
+   ========================================================================== */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.segment {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-instant) var(--ease-standard), color var(--duration-instant) var(--ease-standard);
+}
+.segment:hover {
+  color: var(--foreground);
+}
+.segment[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--primary) 35%, transparent);
+}
+.segment-round {
+  width: 40px;
+  padding: 0;
+}
+.segment:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Button
+   <button class="btn btn-primary" type="button"><svg class="icon">…</svg>Edit budget</button>  <!-- btn (outline pill) · btn-primary (navy) · btn-dashed (add) · btn-ghost · btn-sm · btn-lg · btn-block -->
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--foreground);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.btn:hover:not(:disabled) {
+  background: var(--accent);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+.btn-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 6px 16px color-mix(in oklab, var(--primary) 28%, transparent);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 88%, white);
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.btn-ghost:hover:not(:disabled) {
+  color: var(--foreground);
+}
+.btn-dashed {
+  width: 100%;
+  height: 46px;
+  border: 1.5px dashed var(--input);
+  background: transparent;
+  color: var(--brand-text);
+}
+.btn-dashed:hover:not(:disabled) {
+  border-color: var(--brand-text);
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+}
+.btn-sm {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.btn-sm .icon {
+  width: 16px;
+  height: 16px;
+}
+.btn-lg {
+  height: 50px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.btn-block {
+  width: 100%;
+}
+
+/* ==========================================================================
+   Icon button
+   <button class="btn-icon" type="button" aria-label="Display"><svg class="icon">…</svg></button>
+   ========================================================================== */
+.btn-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.btn-icon:hover {
+  background: var(--card);
+}
+.btn-icon:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Avatar
+   <span class="avatar">AR</span>  <!-- initials in a soft blue circle -->
+   ========================================================================== */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  color: var(--brand-text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+.avatar-lg {
+  width: 72px;
+  height: 72px;
+  font-size: 24px;
+}
+
+/* ==========================================================================
+   Page header
+   <header class="page-header"><div><h1 class="page-title">Overview</h1><p class="page-sub">Your monthly plan…</p></div><div class="page-actions">…</div></header>
+   ========================================================================== */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-leading);
+  font-weight: var(--type-h1-weight);
+  letter-spacing: var(--type-h1-tracking);
+}
+.page-sub {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-size: 16px;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   Card
+   <section class="card"><header class="card-header"><div><h2 class="card-title">Income</h2><p class="card-sub">What comes in each period</p></div><b class="card-amount">₡1,266,600</b></header>…</section>
+   ========================================================================== */
+.card {
+  position: relative;
+  padding: 22px 22px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  color: var(--foreground);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-leading);
+  font-weight: 500;
+  letter-spacing: var(--type-h2-tracking);
+}
+.card-sub {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.card-amount {
+  font-family: var(--font-figure);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.card-aside {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+/* ==========================================================================
+   Metric card
+   <article class="metric"><header class="metric-head"><h3 class="metric-label">Total assigned</h3><a class="arrow-btn" href="#" aria-label="Open budget">…</a></header><b class="metric-value">₡1,153,500</b><span class="metric-sub">91% of your income</span></article>  <!-- metric-navy for the one featured figure -->
+   ========================================================================== */
+.metric {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  min-width: 0;
+  min-height: 164px;
+  padding: 20px 20px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  color: var(--foreground);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.metric-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.metric-label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+}
+.metric-value {
+  align-self: end;
+  overflow: hidden;
+  font-family: var(--font-figure);
+  font-size: var(--type-figure-size);
+  line-height: var(--type-figure-leading);
+  font-weight: var(--type-figure-weight);
+  letter-spacing: var(--type-figure-tracking);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metric-sub {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.metric-navy {
+  --contour: color-mix(in oklab, var(--navy-foreground) 12%, transparent);
+  background: linear-gradient(150deg, var(--navy-1), var(--navy-2));
+  color: var(--navy-foreground);
+  box-shadow: var(--shadow-lg);
+}
+.metric-navy .metric-sub {
+  color: var(--navy-muted);
+}
+.arrow-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--foreground);
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.arrow-btn:hover {
+  background: var(--accent);
+}
+.arrow-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.metric-navy .arrow-btn {
+  border-color: transparent;
+  background: var(--navy-foreground);
+  color: var(--navy-1);
+}
+
+/* ==========================================================================
+   Steps
+   <ol class="steps"><li class="step" data-state="current"><span class="step-num">1</span><b class="step-title">Add your income</b><p class="step-text">…</p><a class="btn btn-primary btn-sm step-action" href="#">…</a></li>…</ol>  <!-- data-state: current · done · todo -->
+   ========================================================================== */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 6px 10px;
+  min-height: 196px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.step-num .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.step-title {
+  align-self: start;
+  padding-top: 2px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.step-text {
+  grid-column: 2;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.step-action {
+  grid-column: 1 / -1;
+  align-self: end;
+  justify-self: start;
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  margin-top: 8px;
+  padding-block: 8px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.step-note {
+  grid-column: 1 / -1;
+  align-self: end;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.step[data-state="current"] {
+  border: 1.5px solid var(--primary);
+  background: var(--secondary);
+}
+.step[data-state="done"] .step-num {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--success-foreground);
+}
+.step[data-state="done"] .step-title {
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Progress
+   <div class="progress" role="progressbar" aria-valuenow="91" style="--value: 91%"><span class="progress-fill"></span></div>  <!-- data-tone="over" when past 100% -->
+   ========================================================================== */
+.progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.progress-fill {
+  display: block;
+  width: var(--value, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width var(--duration-base) var(--ease-out);
+}
+.progress[data-tone="over"] .progress-fill {
+  background: var(--destructive);
+}
+.progress[data-tone="success"] .progress-fill {
+  background: var(--success);
+}
+
+/* ==========================================================================
+   Meter
+   <ul class="meters"><li class="meter"><div class="meter-head"><span class="meter-name">Groceries</span><span class="meter-figures"><b>₡118,240</b> of ₡160,000</span></div><div class="progress" style="--value: 74%"><span class="progress-fill"></span></div></li></ul>  <!-- spent against plan; data-tone="over" on the progress past 100% -->
+   ========================================================================== */
+.meters {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meter {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.meter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.meter-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+.meter-figures {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.meter-figures b {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Field
+   <label class="field"><span class="field-label">Salary</span><span class="money-input"><span class="money-prefix">₡</span><input inputmode="numeric" value="1,250,000" /></span></label>  <!-- field-hint · field-error; select inside .select -->
+   ========================================================================== */
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field-label {
+  color: var(--foreground);
+  font-size: 14px;
+}
+.money-input,
+.input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 15px;
+  box-sizing: border-box;
+}
+.money-input:focus-within,
+.input:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.money-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+}
+.money-prefix {
+  color: var(--muted-foreground);
+}
+.input::placeholder,
+.money-input input::placeholder {
+  color: var(--muted-foreground);
+}
+.field-hint {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.field-error {
+  color: var(--destructive);
+  font-size: 13px;
+}
+.input[aria-invalid="true"],
+.money-input:has(input[aria-invalid="true"]) {
+  border-color: var(--destructive);
+}
+.select {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+}
+.select select {
+  width: 100%;
+  height: 46px;
+  padding: 0 42px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 15px;
+  appearance: none;
+  cursor: pointer;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--foreground);
+  border-bottom: 1.5px solid var(--foreground);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.select select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* ==========================================================================
+   Inset panel
+   <div class="panel"><span class="panel-label">Official exchange rate (₡ per US$1)</span><b class="panel-figure">₡505.40</b><p class="panel-text">…</p></div>  <!-- a gray block inside a card -->
+   ========================================================================== */
+.panel {
+  display: grid;
+  gap: 6px;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+.panel-label {
+  font-size: 14px;
+}
+.panel-figure {
+  font-family: var(--font-figure);
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.panel-text {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Line item
+   <ul class="lines"><li class="line"><span class="line-name">Rent</span><b class="line-amount">₡380,000</b></li></ul>  <!-- gray rows inside a card; line-empty for the empty note -->
+   ========================================================================== */
+.lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  box-sizing: border-box;
+}
+.line-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line-meta {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.line-amount {
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.line-empty {
+  justify-content: flex-start;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   Ledger
+   <dl class="ledger"><div class="ledger-row"><dt>Available today</dt><dd>₡312,400</dd></div>…</dl>  <!-- quiet label and amount rows; ledger-total for the sum -->
+   ========================================================================== */
+.ledger {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.ledger-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 15px;
+}
+.ledger-row dt {
+  color: var(--muted-foreground);
+}
+.ledger-row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-total {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+.ledger-total dt {
+  color: var(--foreground);
+}
+
+/* ==========================================================================
+   Empty note
+   <p class="empty-note">You have not noted any money yet. Add your cash, everyday account or savings.</p>
+   ========================================================================== */
+.empty-note {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Balance card
+   <aside class="balance-card"><span class="balance-label">Monthly balance</span><b class="balance-value">₡113,100</b><span class="balance-sub">91% of your income assigned</span><div class="progress">…</div><a class="btn btn-block" href="#">Open budget</a></aside>  <!-- navy with contour lines, at the foot of the sidebar -->
+   ========================================================================== */
+.balance-card {
+  --contour: color-mix(in oklab, var(--navy-foreground) 13%, transparent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 4px;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--navy-1) 70%, black), var(--navy-2));
+  color: var(--navy-foreground);
+}
+.balance-label,
+.balance-sub {
+  color: var(--navy-muted);
+  font-size: 13px;
+}
+.balance-value {
+  font-family: var(--font-figure);
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.balance-card .progress {
+  margin: 10px 0 14px;
+  background: color-mix(in oklab, var(--navy-foreground) 18%, transparent);
+}
+.balance-card .progress-fill {
+  background: var(--navy-foreground);
+}
+.balance-card .btn {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--navy-2) 82%, var(--navy-foreground));
+  color: var(--navy-foreground);
+  font-weight: 600;
+}
+.balance-card .btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--navy-2) 70%, var(--navy-foreground));
+}
+
+/* ==========================================================================
+   Badge
+   <span class="badge" data-tone="success">On track</span>  <!-- a dot and ink text; tones: neutral (default) · primary · success · warning · destructive -->
+   ========================================================================== */
+.badge {
+  --tone: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+}
+.badge[data-tone="primary"] {
+  --tone: var(--brand-text);
+}
+.badge[data-tone="success"] {
+  --tone: var(--success);
+}
+.badge[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.badge[data-tone="destructive"] {
+  --tone: var(--destructive);
+}
+
+/* ==========================================================================
+   Switch
+   <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>I pay it in full every month</label>
+   ========================================================================== */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.switch input:checked + .switch-track {
+  background: var(--primary);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(18px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Alert
+   <div class="alert" data-tone="warning" role="status"><svg class="icon">…</svg><div><b>Card closes in 3 days</b><span>…</span></div></div>
+   ========================================================================== */
+.alert {
+  --tone: var(--brand-text);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  font-size: 14px;
+}
+.alert > .icon {
+  color: var(--tone);
+}
+.alert b {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.alert span {
+  color: var(--muted-foreground);
+}
+.alert[data-tone="success"] {
+  --tone: var(--success);
+}
+.alert[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.alert[data-tone="destructive"] {
+  --tone: var(--destructive);
+}
+
+/* ==========================================================================
+   Dialog
+   <div class="dialog-overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">…</div></div>  <!-- add is-open after removing hidden -->
+   ========================================================================== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--overlay);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.dialog-overlay[hidden] {
+  display: none;
+}
+.dialog-overlay.is-open {
+  opacity: 1;
+}
+.dialog {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Toast
+   <div class="toast" role="status" aria-live="polite">Expense saved</div>  <!-- an ink pill; add is-in to show -->
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 500;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: var(--radius-full);
+  background: var(--structure);
+  color: var(--structure-foreground);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
+  box-sizing: border-box;
+}
+.toast.is-in {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Skeleton
+   <span class="skeleton" style="width: 40%; height: 14px"></span>
+   ========================================================================== */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--muted), color-mix(in oklab, var(--muted) 60%, var(--card)), var(--muted));
+  background-size: 200% 100%;
+  animation: skeleton 1.4s var(--ease-standard) infinite;
+}
+@keyframes skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ==========================================================================
+   Text link
+   <a class="link" href="#debts">(edit in Debts)</a>
+   ========================================================================== */
+.link {
+  color: var(--brand-text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

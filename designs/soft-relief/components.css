@@ -1,0 +1,1076 @@
+/* Soft Relief, components.css
+ * Component recipes for designs/soft-relief. Load after tokens.css.
+ * Every rule reads tokens only, so light and dark mode need no extra code.
+ * Light comes from the top left: highlight in --relief-light, shade in --relief-dark.
+ */
+
+/* ==========================================================================
+   Icon
+   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send" /></svg>  <!-- Lucide paths · icon-sm · icon-lg -->
+   ========================================================================== */
+.icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-sm {
+  width: 18px;
+  height: 18px;
+}
+.icon-lg {
+  width: 26px;
+  height: 26px;
+}
+
+/* ==========================================================================
+   Relief surfaces
+   <div class="raised">…</div>  <!-- raised-sm · raised-lg · pressed · pressed-sm: the same clay, lifted or sunk -->
+   ========================================================================== */
+.raised,
+.raised-sm,
+.raised-lg {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.raised {
+  box-shadow: var(--shadow-md);
+}
+.raised-sm {
+  box-shadow: var(--shadow-sm);
+}
+.raised-lg {
+  box-shadow: var(--shadow-lg);
+}
+.pressed {
+  background: var(--muted);
+  box-shadow: inset 5px 5px 10px var(--relief-dark), inset -5px -5px 10px var(--relief-light);
+}
+.pressed-sm {
+  background: var(--muted);
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+
+/* ==========================================================================
+   Card
+   <article class="card"><header class="card-header"><h3 class="card-title">Savings</h3>…</header>…</article>  <!-- card-lg for the hero panel -->
+   ========================================================================== */
+.card {
+  position: relative;
+  min-width: 0;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-md);
+}
+.card-lg {
+  padding: 32px;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-leading);
+  font-weight: var(--type-h3-weight);
+  letter-spacing: var(--type-h3-tracking);
+}
+.card-sub {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Well
+   <div class="well">…</div>  <!-- a pressed container inside a card: lists, charts, the keypad display -->
+   ========================================================================== */
+.well {
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  box-shadow: inset 5px 5px 10px var(--relief-dark), inset -5px -5px 10px var(--relief-light);
+}
+
+/* ==========================================================================
+   Button
+   <button class="btn btn-primary">Send money</button>  <!-- btn (raised clay) · btn-primary · btn-ghost · btn-sm · btn-icon · btn-block; aria-pressed="true" stays sunk -->
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow var(--duration-instant) var(--ease-standard), color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.btn:hover:not(:disabled) {
+  color: var(--primary);
+}
+.btn:active:not(:disabled),
+.btn[aria-pressed="true"] {
+  color: var(--primary);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 4px 4px 10px color-mix(in oklab, var(--relief-dark) 85%, transparent), -4px -4px 10px var(--relief-light);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 90%, var(--foreground));
+  color: var(--primary-foreground);
+}
+.btn-primary:active:not(:disabled) {
+  color: var(--primary-foreground);
+  box-shadow: inset 3px 3px 7px color-mix(in oklab, var(--primary) 55%, black), inset -2px -2px 6px color-mix(in oklab, var(--primary) 70%, white);
+}
+.btn-ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.btn-sm {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.btn-icon {
+  width: 48px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+.btn-icon.btn-sm {
+  width: 38px;
+}
+.btn-block {
+  width: 100%;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Field & input
+   <label class="field"><span class="field-label">Amount</span><input class="input" /><span class="field-hint">…</span></label>  <!-- aria-invalid="true" + field-error -->
+   ========================================================================== */
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.field-label {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-leading);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  color: var(--foreground);
+}
+.field-hint {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.field-error {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--destructive);
+}
+.input {
+  display: block;
+  width: 100%;
+  height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--foreground);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  outline: none;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+.input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+.input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light), inset 0 0 0 2px var(--destructive);
+}
+.input:disabled {
+  opacity: 0.55;
+}
+@media (forced-colors: active) {
+  .input {
+    border: 1px solid var(--input);
+  }
+}
+
+/* ==========================================================================
+   Select
+   <div class="select"><select class="input"><option>Checking ·· 4821</option></select></div>
+   ========================================================================== */
+.select {
+  position: relative;
+}
+.select .input {
+  padding-right: 46px;
+  appearance: none;
+  cursor: pointer;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--muted-foreground);
+  border-bottom: 2px solid var(--muted-foreground);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Segmented control
+   <div class="segmented" role="tablist" style="--count: 3; --index: 1"><button class="segment" role="tab" aria-selected="true">Month</button>…</div>  <!-- a pressed groove with a raised thumb -->
+   ========================================================================== */
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+}
+.segmented::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / var(--count, 2));
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(calc(var(--index, 0) * 100%));
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.segment {
+  position: relative;
+  z-index: 1;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.segment[aria-selected="true"] {
+  color: var(--primary);
+}
+.segment:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Chip
+   <button class="chip" aria-pressed="true">Groceries</button>  <!-- raised; pressed in when selected -->
+   ========================================================================== */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--muted-foreground);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow var(--duration-instant) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.chip:hover {
+  color: var(--foreground);
+}
+.chip[aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--primary);
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Switch
+   <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Contactless</label>  <!-- pressed track, raised knob, cobalt when on -->
+   ========================================================================== */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 3px 3px 6px var(--relief-dark), inset -3px -3px 6px var(--relief-light);
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: 2px 2px 5px var(--relief-dark), -1px -1px 3px var(--relief-light);
+  transition: transform var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-standard);
+}
+.switch input:checked + .switch-track::after {
+  background: var(--primary);
+  transform: translateX(24px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Slider
+   <input class="slider" type="range" min="0" max="2000" value="400" style="--value: 20%" aria-label="Monthly saving" />  <!-- update --value on input -->
+   ========================================================================== */
+.slider {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--primary) var(--value, 0%), var(--muted) var(--value, 0%));
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+.slider::-moz-range-track {
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--primary) var(--value, 0%), var(--muted) var(--value, 0%));
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+.slider::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  appearance: none;
+}
+.slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.slider:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: var(--radius-full);
+}
+
+/* ==========================================================================
+   Badge
+   <span class="badge" data-tone="success">Received</span>  <!-- a pressed pill with a status dot; tones: neutral (default) · primary · success · warning · destructive -->
+   ========================================================================== */
+.badge {
+  --tone: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  color: var(--foreground);
+  box-shadow: inset 2px 2px 4px var(--relief-dark), inset -2px -2px 4px var(--relief-light);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+}
+.badge[data-tone="primary"] {
+  --tone: var(--primary);
+}
+.badge[data-tone="success"] {
+  --tone: var(--success);
+}
+.badge[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.badge[data-tone="destructive"] {
+  --tone: var(--destructive);
+}
+
+/* ==========================================================================
+   List row
+   <ul class="list"><li class="list-row"><span class="icon-tile">…</span><span><b class="list-row-title">Fernhill Market</b><span class="list-row-meta">Groceries · 9:42 AM</span></span><span class="amount">−$64.20</span></li></ul>
+   ========================================================================== */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.list-row + .list-row {
+  border-top: 1px solid var(--border);
+}
+.list-row:hover {
+  background: var(--accent);
+}
+.list-row-title {
+  display: block;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.list-row-meta {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Icon tile
+   <span class="icon-tile"><svg class="icon">…</svg></span>  <!-- raised round tile; icon-tile-lg for quick actions; aria-pressed="true" sinks it -->
+   ========================================================================== */
+.icon-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+}
+.icon-tile .icon {
+  width: 20px;
+  height: 20px;
+}
+.icon-tile-lg {
+  width: 60px;
+  height: 60px;
+  box-shadow: var(--shadow-md);
+  color: var(--primary);
+}
+.icon-tile-lg .icon {
+  width: 24px;
+  height: 24px;
+}
+.icon-tile[aria-pressed="true"] {
+  background: var(--muted);
+  box-shadow: inset 3px 3px 6px var(--relief-dark), inset -3px -3px 6px var(--relief-light);
+}
+
+/* ==========================================================================
+   Amount
+   <span class="amount">$12,480<span class="amount-minor">.36</span></span>  <!-- amount-in · amount-out · amount-pending -->
+   ========================================================================== */
+.amount {
+  font-family: var(--font-figure);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.amount-minor {
+  font-size: 0.6em;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+.amount-in {
+  color: var(--success);
+}
+.amount-out {
+  color: var(--foreground);
+}
+.amount-pending {
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Stat
+   <div class="stat"><span class="stat-label">Spent this month</span><span class="stat-value">$2,184.50</span><span class="stat-delta" data-trend="down">−8% vs November</span></div>
+   ========================================================================== */
+.stat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.stat-label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  color: var(--muted-foreground);
+}
+.stat-value {
+  font-family: var(--font-figure);
+  font-size: var(--type-h2-size);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-delta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+.stat-delta[data-trend="up"] {
+  color: var(--success);
+}
+
+/* ==========================================================================
+   Progress
+   <div class="progress" role="progressbar" aria-valuenow="64" style="--value: 64%"><span class="progress-fill"></span></div>  <!-- a pressed track with a cobalt fill; data-tone: warning · success -->
+   ========================================================================== */
+.progress {
+  height: 14px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+.progress-fill {
+  display: block;
+  width: var(--value, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width var(--duration-base) var(--ease-out);
+}
+.progress[data-tone="warning"] .progress-fill {
+  background: var(--warning);
+}
+.progress[data-tone="success"] .progress-fill {
+  background: var(--success);
+}
+
+/* ==========================================================================
+   Dial
+   <div class="dial" style="--value: 72"><svg class="dial-ring" viewBox="0 0 120 120"><circle class="dial-track" cx="60" cy="60" r="50" /><circle class="dial-fill" cx="60" cy="60" r="50" pathLength="100" /></svg><div class="dial-face"><b class="amount">72%</b><span>of goal</span></div></div>
+   ========================================================================== */
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 180px;
+  height: 180px;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+}
+.dial-ring {
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  transform: rotate(-90deg);
+}
+.dial-ring circle {
+  fill: none;
+  stroke-width: 10;
+}
+.dial-track {
+  stroke: var(--muted);
+}
+.dial-fill {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--value, 0));
+  transition: stroke-dashoffset var(--duration-slow) var(--ease-out);
+}
+.dial-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 62%;
+  height: 62%;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 4px 4px 9px var(--relief-dark), inset -4px -4px 9px var(--relief-light);
+  text-align: center;
+}
+.dial-face .amount {
+  font-size: 26px;
+  line-height: 1.1;
+}
+.dial-face span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Bank card
+   <div class="bank-card"><span class="bank-card-chip"></span><span class="bank-card-number">•••• 4821</span><div class="bank-card-foot"><span>Maya Collins</span><span>09/29</span></div></div>  <!-- the only cobalt surface; flat lift, no relief -->
+   ========================================================================== */
+.bank-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 18px;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1.586;
+  padding: 22px 24px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(90% 80% at 100% 0%, color-mix(in oklab, var(--structure-foreground) 18%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--cobalt), var(--cobalt-deep));
+  color: var(--structure-foreground);
+  box-shadow: 10px 12px 24px color-mix(in oklab, var(--relief-dark) 90%, transparent), -8px -8px 18px var(--relief-light);
+}
+.bank-card-chip {
+  width: 42px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--structure-foreground) 70%, var(--cobalt)), color-mix(in oklab, var(--structure-foreground) 40%, var(--cobalt)));
+}
+.bank-card-number {
+  align-self: end;
+  font-family: var(--font-figure);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.bank-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--structure-muted);
+}
+.bank-card[data-locked="true"] {
+  filter: grayscale(0.85);
+}
+
+/* ==========================================================================
+   Keypad
+   <div class="keypad"><button class="key" type="button">1</button>…<button class="key key-quiet" type="button" aria-label="Delete">…</button></div>  <!-- raised keys that press in -->
+   ========================================================================== */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.key {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-figure);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: box-shadow var(--duration-instant) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.key:active {
+  color: var(--primary);
+  box-shadow: inset 3px 3px 6px var(--relief-dark), inset -3px -3px 6px var(--relief-light);
+}
+.key-quiet {
+  color: var(--muted-foreground);
+}
+.key:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Chart
+   <svg class="chart" viewBox="0 0 600 200"><rect class="chart-bar" …/><rect class="chart-bar chart-bar-active" …/><text class="chart-axis" …>Mon</text></svg>  <!-- place inside a .well; chart-line · chart-dot -->
+   ========================================================================== */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart-bar {
+  fill: var(--chart-3);
+  transition: fill var(--duration-fast) var(--ease-standard);
+}
+.chart-bar-active {
+  fill: var(--chart-1);
+}
+.chart-axis {
+  fill: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+}
+.chart-value {
+  fill: var(--foreground);
+  font-family: var(--font-figure);
+  font-size: 12px;
+  font-weight: 800;
+}
+.chart-line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-dot {
+  fill: var(--card);
+  stroke: var(--chart-1);
+  stroke-width: 3;
+}
+
+/* ==========================================================================
+   Alert
+   <div class="alert" data-tone="warning" role="status"><span class="alert-icon">…</span><div class="alert-body"><b>Rent due Friday</b><span>…</span></div></div>  <!-- a pressed panel; the tone shows only in the icon -->
+   ========================================================================== */
+.alert {
+  --tone: var(--primary);
+  --tone-foreground: var(--primary-foreground);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+}
+.alert[data-tone="success"] {
+  --tone: var(--success);
+  --tone-foreground: var(--success-foreground);
+}
+.alert[data-tone="warning"] {
+  --tone: var(--warning);
+  --tone-foreground: var(--warning-foreground);
+}
+.alert[data-tone="destructive"] {
+  --tone: var(--destructive);
+  --tone-foreground: var(--destructive-foreground);
+}
+.alert-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--tone-foreground);
+}
+.alert-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.alert-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.alert-body b {
+  font-weight: 700;
+}
+.alert-body span {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Avatar
+   <span class="avatar">MC</span>  <!-- raised ring around a pressed face; avatar-sm · avatar-lg -->
+   ========================================================================== */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--card);
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm), inset 2px 2px 4px var(--relief-dark);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+}
+.avatar-sm {
+  width: 36px;
+  height: 36px;
+  border-width: 3px;
+  font-size: 12px;
+}
+.avatar-lg {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+
+/* ==========================================================================
+   Nav rail
+   <nav class="nav-rail"><a class="nav-item" href="#" aria-current="page" aria-label="Home">…</a>…</nav>  <!-- raised rail of round items; the current one presses in and turns cobalt; nav-rail-bottom on mobile -->
+   ========================================================================== */
+.nav-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+}
+.nav-rail-bottom {
+  flex-direction: row;
+  justify-content: space-around;
+}
+.nav-item {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: box-shadow var(--duration-instant) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.nav-item:hover {
+  color: var(--foreground);
+}
+.nav-item[aria-current="page"] {
+  background: var(--muted);
+  color: var(--primary);
+  box-shadow: inset 3px 3px 6px var(--relief-dark), inset -3px -3px 6px var(--relief-light);
+}
+.nav-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Skeleton
+   <span class="skeleton" style="width: 50%; height: 14px"></span>  <!-- pressed placeholder that breathes -->
+   ========================================================================== */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 2px 2px 4px var(--relief-dark), inset -2px -2px 4px var(--relief-light);
+  animation: skeleton-breathe 1.6s var(--ease-standard) infinite alternate;
+}
+@keyframes skeleton-breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* ==========================================================================
+   Dialog
+   <div class="dialog-overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">…</div></div>  <!-- add is-open after removing hidden -->
+   ========================================================================== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--overlay);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.dialog-overlay[hidden] {
+  display: none;
+}
+.dialog-overlay.is-open {
+  opacity: 1;
+}
+.dialog {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 28px;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(12px);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+.dialog-overlay.is-open .dialog {
+  transform: none;
+}
+
+/* ==========================================================================
+   Toast
+   <div class="toast" role="status" aria-live="polite">$120.00 sent to Leo</div>  <!-- an ink pill; add is-in to show -->
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 22px;
+  border-radius: var(--radius-full);
+  background: var(--structure);
+  color: var(--structure-foreground);
+  box-shadow: var(--shadow-md);
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+.toast.is-in {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Text link
+   <a class="link" href="…">See all activity</a>
+   ========================================================================== */
+.link {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration-color: var(--foreground);
+}
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}

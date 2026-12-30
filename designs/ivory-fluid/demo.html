@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maison Lisserand · Ivory Fluid demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100dvh; }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .mono { font-family: var(--font-mono); font-size: 13px; }
+      .label { color: var(--muted-foreground); font-size: var(--type-label-size); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking); text-transform: uppercase; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+      .topbar { position: sticky; top: 0; z-index: 100; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 16px 24px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; letter-spacing: 0.02em; }
+      .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--structure); color: var(--structure-foreground); font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+      .topbar-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+
+      .page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; max-width: 1280px; margin: 0 auto; padding: 8px 24px 64px; }
+      .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-12 { grid-column: span 12; }
+
+      /* Lacquer hero */
+      .rim.card-structure { background: linear-gradient(180deg, color-mix(in oklab, var(--structure-foreground) 14%, var(--structure)) 0%, var(--structure) 24%) padding-box, conic-gradient(from var(--angle), var(--bleed-1), var(--sheen), var(--bleed-2), var(--bleed-1)) border-box; }
+      .wealth { display: flex; flex-direction: column; gap: 18px; padding: 30px; border-radius: var(--radius-lg); }
+      .wealth-amount { font-size: var(--type-display-size); line-height: var(--type-display-leading); letter-spacing: var(--type-display-tracking); }
+      .wealth-amount .code { font-size: 0.42em; font-weight: 500; letter-spacing: 0.02em; color: var(--muted-foreground); }
+      .wealth .chart-line { stroke: var(--structure-foreground); }
+      .wealth .chart-area { fill: var(--structure-foreground); opacity: 0.08; }
+      .wealth .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+
+      /* Relationship */
+      .advisor { display: flex; align-items: center; gap: 14px; }
+      .agenda { display: grid; gap: 2px; margin-top: 18px; }
+      .when { display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-md); background: var(--structure); color: var(--structure-foreground); box-shadow: inset 0 0 0 1px var(--border); line-height: 1.1; text-align: center; }
+      .when b { display: block; font-size: 16px; }
+      .when small { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+      /* Allocation */
+      .alloc { display: grid; gap: 16px; }
+      .alloc .progress-fill { background: var(--c); }
+      .alloc .row { margin-bottom: 8px; }
+      .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; background: var(--c); }
+
+      .holding { display: flex; align-items: center; gap: 12px; }
+      .holding div b { display: block; font-weight: 600; }
+      .holding div span { display: block; color: var(--muted-foreground); font-size: 13px; }
+      .doc-row { display: grid; grid-template-columns: 40px 1fr 70px; align-items: center; gap: 14px; height: 60px; }
+
+      .tabbar { display: none; }
+      .lang-toggle { font-family: var(--font-mono, inherit); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
+
+      .kit-head { display: grid; gap: 8px; max-width: 72ch; }
+      .kit-head h1 { font-size: var(--type-h1-size); letter-spacing: var(--type-h1-tracking); }
+      .kit-body { display: grid; gap: 16px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+      .token b { display: block; font-size: 13px; }
+      .token span { display: block; overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+      .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+      .dialog-head h2 { margin-top: 4px; font-size: var(--type-h2-size); }
+      .dialog-form { display: grid; gap: 16px; }
+      .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+      @media (max-width: 1080px) { .page > * { grid-column: span 12; } }
+      @media (max-width: 768px) {
+        .topbar { grid-template-columns: 1fr auto; padding: 12px 16px; }
+        .topbar .nav-bar { display: none; }
+        .page { gap: 16px; padding: 4px 16px 104px; }
+        .wealth, .card { padding: 20px; }
+        .wealth .actions .btn { flex: 1; }
+        .hide-sm, .holding .icon-tile { display: none; }
+        .two-up { grid-template-columns: 1fr; }
+        .tabbar { position: fixed; right: 16px; bottom: 16px; left: 16px; z-index: 100; display: flex; justify-content: space-around; }
+        .tabbar .nav-link { padding: 0 14px; }
+        .dialog { padding: 24px 20px; }
+      }
+      @media (max-width: 480px) { .topbar { gap: 8px; } .topbar-actions { gap: 0; } }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8M16 13H8M16 17H8" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /></symbol>
+      <symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></symbol>
+      <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7" /><path d="m12 2 8 5H4z" /></symbol>
+    </svg>
+
+    <div class="bleed" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <header class="topbar">
+      <span class="brand" translate="no"><span class="brand-mark">M</span>Maison Lisserand</span>
+      <nav class="nav nav-bar" aria-label="Main">
+        <a class="nav-link" href="#overview" data-nav="overview">Overview</a>
+        <a class="nav-link" href="#overview">Portfolio</a>
+        <a class="nav-link" href="#overview">Transfers</a>
+        <a class="nav-link" href="#overview">Documents</a>
+        <a class="nav-link" href="#kit" data-nav="kit">UI kit</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="btn btn-icon btn-ghost" type="button" aria-label="Notifications" data-toast="One wire is waiting for your signature"><svg class="icon"><use href="#i-bell" /></svg></button>
+        <button class="btn btn-icon btn-ghost" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <button class="btn btn-icon btn-ghost lang-toggle" type="button" data-lang-toggle>ES</button>
+        <span class="avatar">HL</span>
+      </div>
+    </header>
+
+    <main class="page" data-view="overview">
+      <section class="card card-structure rim wealth span-7 reveal" aria-labelledby="w-label">
+        <div class="row">
+          <span class="label" id="w-label">Total wealth · consolidated</span>
+          <div class="segmented" role="tablist" aria-label="Range" style="--count: 3; --index: 2" data-segmented>
+            <button class="segment" role="tab" aria-selected="false" data-range="0">1M</button>
+            <button class="segment" role="tab" aria-selected="false" data-range="1">6M</button>
+            <button class="segment" role="tab" aria-selected="true" data-range="2">YTD</button>
+          </div>
+        </div>
+        <div class="amount amount-chroma wealth-amount"><span class="code">CHF</span> 4,812,330<span class="amount-minor">.00</span></div>
+        <div class="row" style="justify-content: flex-start; gap: 18px; flex-wrap: wrap">
+          <span class="amount amount-in" style="color: var(--structure-foreground)" data-delta>+CHF 182,400 · +3.9% YTD</span>
+          <span class="mono muted">Valued 11 Dec, 17:30 CET</span>
+        </div>
+        <div id="wealth-chart"></div>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" data-open="wire"><svg class="icon"><use href="#i-send" /></svg>Instruct a transfer</button>
+          <button class="btn btn-glass" type="button" data-toast="November statement downloaded"><svg class="icon"><use href="#i-file" /></svg>Statements</button>
+        </div>
+      </section>
+
+      <section class="card span-5 reveal" aria-labelledby="rm-title">
+        <header class="card-header"><h2 class="card-title" id="rm-title">Your banker</h2><span class="badge badge-soft" translate="no">Geneva</span></header>
+        <div class="advisor">
+          <span class="avatar avatar-lg">CB</span>
+          <div><b translate="no">Camille Bertrand</b><p class="muted" style="font-size: 14px">Senior relationship manager · replies within 2 h</p></div>
+        </div>
+        <div class="kit-row" style="margin-top: 16px">
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Message sent to Camille"><svg class="icon"><use href="#i-message" /></svg>Message</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Meeting moved to Tuesday, 10:00"><svg class="icon"><use href="#i-calendar" /></svg>Reschedule</button>
+        </div>
+        <ul class="list agenda">
+          <li class="list-row"><span class="when"><b>15</b><small>Dec</small></span><span><b class="list-row-title">Annual portfolio review</b><span class="list-row-meta">Mon · 10:00 · Rue du Rhône</span></span><span class="badge badge-soft" data-tone="success">Confirmed</span></li>
+          <li class="list-row"><span class="when"><b>19</b><small>Dec</small></span><span><b class="list-row-title">Estate planning call</b><span class="list-row-meta">Fri · 16:30 · video</span></span><span class="badge badge-soft">Video</span></li>
+        </ul>
+      </section>
+
+      <section class="card span-5 reveal" aria-labelledby="al-title">
+        <header class="card-header"><h2 class="card-title" id="al-title">Allocation</h2><span class="label">Balanced mandate</span></header>
+        <div class="alloc">
+          <div style="--c: var(--chart-1)"><div class="row"><span><span class="swatch"></span>Equities</span><span class="amount">48% <span class="muted">· target 45%</span></span></div><div class="progress" style="--value: 48%"><span class="progress-fill"></span></div></div>
+          <div style="--c: var(--chart-2)"><div class="row"><span><span class="swatch"></span>Bonds</span><span class="amount">27% <span class="muted">· target 30%</span></span></div><div class="progress" style="--value: 27%"><span class="progress-fill"></span></div></div>
+          <div style="--c: var(--chart-3)"><div class="row"><span><span class="swatch"></span>Private markets</span><span class="amount">15%</span></div><div class="progress" style="--value: 15%"><span class="progress-fill"></span></div></div>
+          <div style="--c: var(--chart-4)"><div class="row"><span><span class="swatch"></span>Cash &amp; gold</span><span class="amount">10%</span></div><div class="progress" style="--value: 10%"><span class="progress-fill"></span></div></div>
+        </div>
+        <div class="alert" data-tone="warning" style="margin-top: 18px"><span class="alert-icon"><svg class="icon"><use href="#i-alert" /></svg></span><div class="alert-body"><b>Equities 3% above target</b><span>Camille suggests trimming at the review.</span></div></div>
+      </section>
+
+      <section class="card span-7 reveal" aria-labelledby="h-title">
+        <header class="card-header"><h2 class="card-title" id="h-title">Largest holdings</h2><a class="link" href="#overview">Full portfolio</a></header>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Holding</th><th class="num hide-sm">Weight</th><th class="num">Value</th><th class="num">YTD</th></tr></thead>
+            <tbody>
+              <tr><td><div class="holding"><span class="icon-tile"><svg class="icon"><use href="#i-pie" /></svg></span><div><b>Global Equity Mandate</b><span>Discretionary · 214 lines</span></div></div></td><td class="num hide-sm"><span class="amount">31.2%</span></td><td class="num"><span class="amount">CHF 1,501,446</span></td><td class="num"><span class="amount amount-in">+6.8%</span></td></tr>
+              <tr><td><div class="holding"><span class="icon-tile"><svg class="icon"><use href="#i-landmark" /></svg></span><div><b>Swiss Confederation 2034</b><span>Government bond · 1.25%</span></div></div></td><td class="num hide-sm"><span class="amount">14.6%</span></td><td class="num"><span class="amount">CHF 702,600</span></td><td class="num"><span class="amount amount-in">+1.9%</span></td></tr>
+              <tr><td><div class="holding"><span class="icon-tile"><svg class="icon"><use href="#i-globe" /></svg></span><div><b>Infrastructure Fund III</b><span>Private markets · capital called 70%</span></div></div></td><td class="num hide-sm"><span class="amount">9.8%</span></td><td class="num"><span class="amount">CHF 471,608</span></td><td class="num"><span class="amount amount-in">+4.2%</span></td></tr>
+              <tr><td><div class="holding"><span class="icon-tile"><svg class="icon"><use href="#i-home" /></svg></span><div><b>Physical gold</b><span>Allocated · Zurich vault</span></div></div></td><td class="num hide-sm"><span class="amount">5.1%</span></td><td class="num"><span class="amount">CHF 245,429</span></td><td class="num"><span class="amount amount-in">+21.4%</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card span-7 reveal" aria-labelledby="wr-title">
+        <header class="card-header"><h2 class="card-title" id="wr-title">International transfers</h2><span class="label">SWIFT · this week</span></header>
+        <ul class="list">
+          <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-pen" /></svg></span><span><b class="list-row-title" translate="no">Castelbrun &amp; Cie · London</b><span class="list-row-meta mono" translate="no">GB29 NWBK 6016 1331 9268 19</span></span><span style="display: grid; justify-items: end; gap: 4px"><span class="amount amount-out">−CHF 250,000.00</span><span class="badge badge-soft" data-tone="warning">Awaiting signature</span></span></li>
+          <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-check" /></svg></span><span><b class="list-row-title">Notaire Dufour · Lyon</b><span class="list-row-meta mono" translate="no">FR76 3000 6000 0112 3456 7890 189</span></span><span style="display: grid; justify-items: end; gap: 4px"><span class="amount amount-out">−EUR 86,500.00</span><span class="badge badge-soft" data-tone="success">Sent</span></span></li>
+          <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-globe" /></svg></span><span><b class="list-row-title">Dividends · Nestlé, Roche</b><span class="list-row-meta mono">Credited to CHF account</span></span><span style="display: grid; justify-items: end; gap: 4px"><span class="amount amount-in">+CHF 18,240.50</span><span class="badge badge-soft">Received</span></span></li>
+        </ul>
+      </section>
+
+      <section class="card span-5 reveal" aria-labelledby="doc-title">
+        <header class="card-header"><h2 class="card-title" id="doc-title">Documents</h2><button class="btn btn-ghost btn-sm" type="button" data-refresh>Refresh</button></header>
+        <div data-docs></div>
+      </section>
+    </main>
+
+    <main class="page" data-view="kit" hidden>
+      <header class="kit-head span-12">
+        <p class="label">Ivory Fluid · UI kit</p>
+        <h1>Every component, lacquered</h1>
+        <p class="muted">Rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+      </header>
+      <section class="card span-12"><header class="card-header"><h2 class="card-title">Tokens in this mode</h2><span class="badge badge-outline" data-mode-label>Light</span></header><div class="swatches" data-tokens></div></section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Type</h2><span class="muted">System UI · JetBrains Mono</span></header>
+        <div class="kit-body">
+          <span class="type-display amount-chroma">4,812,330</span>
+          <span class="type-h1">Total wealth</span>
+          <span class="type-body">Your banker reviews every instruction above CHF 100,000 before release.</span>
+          <span class="type-label">Balanced mandate</span>
+          <span class="type-mono" translate="no">BIC LSRDZZGE · CH93 0076 2011 6238 5295 7</span>
+        </div>
+      </section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Buttons</h2><span class="muted">Turquoise is a jewel</span></header>
+        <div class="kit-body">
+          <div class="kit-row"><button class="btn btn-primary" type="button">Instruct a transfer</button><button class="btn btn-secondary" type="button">Statements</button><button class="btn btn-glass" type="button">Message</button><button class="btn btn-ghost" type="button">Cancel</button></div>
+          <div class="card card-structure" style="display: flex; flex-wrap: wrap; gap: 10px; padding: 16px"><button class="btn btn-primary btn-sm" type="button">On lacquer: strongest</button><button class="btn btn-glass btn-sm" type="button">Glass</button><button class="btn btn-ghost btn-sm" type="button">Ghost</button></div>
+          <p class="muted" style="font-size: 14px">Links are ink with a deep-turquoise underline: <a class="link" href="#kit">Full portfolio</a></p>
+        </div>
+      </section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Inputs</h2><span class="muted">Label above</span></header>
+        <div class="kit-body">
+          <label class="field"><span class="field-label">Beneficiary IBAN</span><input class="input" style="font-family: var(--font-mono)" placeholder="CH00 0000 0000 0000 0000 0" /><span class="field-hint">Checked against the beneficiary name before release.</span></label>
+          <label class="field"><span class="field-label">Amount</span><span class="input-group"><input class="input input-amount" value="5,000,000.00" aria-invalid="true" /><span class="input-suffix">CHF</span></span><span class="field-error">Above your CHF 1,200,000 daily limit.</span></label>
+        </div>
+      </section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Selection &amp; status</h2><span class="muted">Morphing pill, badges</span></header>
+        <div class="kit-body">
+          <div class="segmented" role="tablist" aria-label="Currency" style="--count: 3; --index: 0" data-segmented><button class="segment" role="tab" aria-selected="true">CHF</button><button class="segment" role="tab" aria-selected="false">EUR</button><button class="segment" role="tab" aria-selected="false">USD</button></div>
+          <div class="kit-row"><span class="badge badge-soft">Mandate</span><span class="badge badge-soft" data-tone="success">Sent</span><span class="badge badge-soft" data-tone="warning">Awaiting signature</span><span class="badge badge-soft" data-tone="destructive">Rejected</span><span class="badge badge-solid" data-tone="accent">New</span></div>
+          <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Two-person approval above CHF 100,000</label>
+          <div style="display: grid; gap: 8px"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 45%; height: 14px"></span></div>
+          <div class="alert"><span class="alert-icon"><svg class="icon"><use href="#i-check" /></svg></span><div class="alert-body"><b>Wire released</b><span>EUR 86,500.00 to Notaire Dufour</span></div></div>
+          <button class="btn btn-secondary" type="button" data-open="wire">Open dialog</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav nav-bar tabbar" aria-label="Mobile">
+      <a class="nav-link" href="#overview" data-nav="overview" aria-label="Overview"><svg class="icon"><use href="#i-home" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Portfolio"><svg class="icon"><use href="#i-pie" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Transfers"><svg class="icon"><use href="#i-globe" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Documents"><svg class="icon"><use href="#i-file" /></svg></a>
+      <a class="nav-link" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-wire" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="wire-title" novalidate>
+        <div class="dialog-head"><div><p class="label">From CHF current account</p><h2 id="wire-title">International transfer</h2></div><button class="btn btn-icon btn-sm btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button></div>
+        <div class="dialog-form">
+          <label class="field"><span class="field-label">Beneficiary</span><input class="input" id="wire-to" value="Castelbrun &amp; Cie" /></label>
+          <div class="two-up">
+            <label class="field"><span class="field-label">IBAN</span><input class="input" style="font-family: var(--font-mono); font-size: 14px" value="GB29 NWBK 6016 1331 9268 19" /></label>
+            <label class="field"><span class="field-label">SWIFT / BIC</span><input class="input" style="font-family: var(--font-mono); font-size: 14px" value="CSBNZZ2L" /></label>
+          </div>
+          <label class="field"><span class="field-label">Amount</span><span class="input-group"><input class="input input-amount" id="wire-amount" inputmode="decimal" value="250,000.00" /><span class="input-suffix">CHF</span></span><span class="field-hint" id="wire-hint">Daily limit CHF 1,200,000 · value date 12 Dec</span></label>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Confirm transfer</button></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Maison Lisserand · Ivory Fluid demo': 'Maison Lisserand · demo de Ivory Fluid',
+          Main: 'Principal',
+          Overview: 'Resumen',
+          Portfolio: 'Cartera',
+          Transfers: 'Transferencias',
+          Documents: 'Documentos',
+          'UI kit': 'Kit de UI',
+          Notifications: 'Notificaciones',
+          'One wire is waiting for your signature': 'Una transferencia espera tu firma',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Total wealth · consolidated': 'Patrimonio total · consolidado',
+          Range: 'Rango',
+          '+CHF 38,920 · +0.8% this month': '+CHF 38,920 · +0.8% este mes',
+          '+CHF 121,300 · +2.6% in 6 months': '+CHF 121,300 · +2.6% en 6 meses',
+          '+CHF 182,400 · +3.9% YTD': '+CHF 182,400 · +3.9% en el año',
+          'Valued 11 Dec, 17:30 CET': 'Valorado el 11 dic, 17:30 CET',
+          'Wealth over time': 'Evolución del patrimonio',
+          'Instruct a transfer': 'Ordenar una transferencia',
+          'November statement downloaded': 'Extracto de noviembre descargado',
+          Statements: 'Extractos',
+          'Your banker': 'Tu banquera',
+          'Senior relationship manager · replies within 2 h': 'Gestora de relaciones sénior · responde en menos de 2 h',
+          'Message sent to Camille': 'Mensaje enviado a Camille',
+          Message: 'Mensaje',
+          'Meeting moved to Tuesday, 10:00': 'Reunión movida al martes, 10:00',
+          Reschedule: 'Reprogramar',
+          Dec: 'dic',
+          'Annual portfolio review': 'Revisión anual de la cartera',
+          'Mon · 10:00 · Rue du Rhône': 'lun · 10:00 · Rue du Rhône',
+          Confirmed: 'Confirmada',
+          'Estate planning call': 'Llamada de planificación patrimonial',
+          'Fri · 16:30 · video': 'vie · 16:30 · videollamada',
+          Video: 'Video',
+          Allocation: 'Asignación',
+          'Balanced mandate': 'Mandato equilibrado',
+          Equities: 'Acciones',
+          '· target 45%': '· objetivo 45%',
+          Bonds: 'Bonos',
+          '· target 30%': '· objetivo 30%',
+          'Private markets': 'Mercados privados',
+          'Cash & gold': 'Efectivo y oro',
+          'Equities 3% above target': 'Acciones 3% por encima del objetivo',
+          'Camille suggests trimming at the review.': 'Camille sugiere reducirlas en la revisión.',
+          'Largest holdings': 'Principales posiciones',
+          'Full portfolio': 'Cartera completa',
+          Holding: 'Posición',
+          Weight: 'Peso',
+          Value: 'Valor',
+          'Global Equity Mandate': 'Mandato de renta variable global',
+          'Discretionary · 214 lines': 'Discrecional · 214 líneas',
+          'Swiss Confederation 2034': 'Confederación Suiza 2034',
+          'Government bond · 1.25%': 'Bono soberano · 1.25%',
+          'Infrastructure Fund III': 'Fondo de Infraestructura III',
+          'Private markets · capital called 70%': 'Mercados privados · capital desembolsado 70%',
+          'Physical gold': 'Oro físico',
+          'Allocated · Zurich vault': 'Asignado · bóveda en Zurich',
+          'International transfers': 'Transferencias internacionales',
+          'SWIFT · this week': 'SWIFT · esta semana',
+          'Awaiting signature': 'Pendiente de firma',
+          'Notaire Dufour · Lyon': 'Notaire Dufour · Lyon',
+          Sent: 'Enviada',
+          'Dividends · Nestlé, Roche': 'Dividendos · Nestlé, Roche',
+          'Credited to CHF account': 'Abonado en la cuenta en CHF',
+          Received: 'Recibida',
+          Refresh: 'Actualizar',
+          'November statement': 'Extracto de noviembre',
+          'PDF · 1.2 MB · 2 Dec': 'PDF · 1.2 MB · 2 dic',
+          'Tax certificate 2025': 'Certificado fiscal 2025',
+          'PDF · 340 KB · 28 Nov': 'PDF · 340 KB · 28 nov',
+          'Mandate amendment': 'Modificación del mandato',
+          'Awaiting your signature': 'Pendiente de tu firma',
+          'Tax certificate 2025 downloaded': 'Certificado fiscal 2025 descargado',
+          'Signing room opened': 'Sala de firma abierta',
+          Open: 'Abrir',
+          Sign: 'Firmar',
+          'Ivory Fluid · UI kit': 'Ivory Fluid · Kit de UI',
+          'Every component, lacquered': 'Cada componente, lacado',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see both modes.':
+            'Renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Light: 'Claro',
+          Dark: 'Oscuro',
+          Type: 'Tipo',
+          'System UI · JetBrains Mono': 'System UI · JetBrains Mono',
+          'Total wealth': 'Patrimonio total',
+          'Your banker reviews every instruction above CHF 100,000 before release.':
+            'Tu banquera revisa cada instrucción superior a CHF 100,000 antes de ejecutarla.',
+          Buttons: 'Botones',
+          'Turquoise is a jewel': 'El turquesa es una joya',
+          Cancel: 'Cancelar',
+          'On lacquer: strongest': 'Sobre laca: el más fuerte',
+          Glass: 'Vidrio',
+          Ghost: 'Fantasma',
+          'Links are ink with a deep-turquoise underline:': 'Los enlaces son tinta con subrayado turquesa profundo:',
+          Inputs: 'Campos',
+          'Label above': 'Etiqueta arriba',
+          'Beneficiary IBAN': 'IBAN del beneficiario',
+          'CH00 0000 0000 0000 0000 0': 'CH00 0000 0000 0000 0000 0',
+          'Checked against the beneficiary name before release.': 'Se verifica con el nombre del beneficiario antes de ejecutarla.',
+          Amount: 'Importe',
+          'Above your CHF 1,200,000 daily limit.': 'Supera tu límite diario de CHF 1,200,000.',
+          'Selection & status': 'Selección y estado',
+          'Morphing pill, badges': 'Píldora que se transforma, insignias',
+          Currency: 'Moneda',
+          Mandate: 'Mandato',
+          Rejected: 'Rechazada',
+          New: 'Nueva',
+          'Two-person approval above CHF 100,000': 'Doble aprobación por encima de CHF 100,000',
+          'Wire released': 'Transferencia ejecutada',
+          'EUR 86,500.00 to Notaire Dufour': 'EUR 86,500.00 a Notaire Dufour',
+          'Open dialog': 'Abrir diálogo',
+          Mobile: 'Móvil',
+          'From CHF current account': 'Desde la cuenta corriente en CHF',
+          'International transfer': 'Transferencia internacional',
+          Close: 'Cerrar',
+          Beneficiary: 'Beneficiario',
+          'Daily limit CHF 1,200,000 · value date 12 Dec': 'Límite diario CHF 1,200,000 · fecha valor 12 dic',
+          'Enter an amount up to CHF 1,200,000 per day.': 'Introduce un importe de hasta CHF 1,200,000 por día.',
+          'Confirm transfer': 'Confirmar transferencia',
+        };
+        const ES_PATTERNS = [
+          [/^([+−-]?(?:CHF|EUR|USD) [\d,.]+)$/, '$1'],
+          [/^(CHF [\d,.]+) to (.+) sent for second approval$/, 'Transferencia de $1 a $2 enviada para segunda aprobación'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const chf = (v) => `CHF ${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) toast(t.dataset.toast); });
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => { el.style.setProperty('--reveal-index', String(i % 6)); io.observe(el); });
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        const walk = (seed, n, start, drift, vol) => { let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5; const out = [start]; for (let i = 1; i < n; i += 1) out.push(out[i - 1] * (1 + drift + r() * vol)); return out; };
+        const ranges = [[30, 5, 0.0008, 0.006, '+CHF 38,920 · +0.8% this month'], [26, 9, 0.0015, 0.008, '+CHF 121,300 · +2.6% in 6 months'], [50, 13, 0.0008, 0.007, '+CHF 182,400 · +3.9% YTD']];
+        function drawWealth(i) {
+          const [n, seed, drift, vol, delta] = ranges[i];
+          const data = walk(seed, n, 1, drift, vol);
+          const W = 640, H = 130, min = Math.min(...data), max = Math.max(...data);
+          const pts = data.map((v, j) => [(j / (n - 1)) * W, 8 + (1 - (v - min) / (max - min)) * (H - 16)]);
+          const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+          const [lx, ly] = pts[pts.length - 1];
+          $('#wealth-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wealth over time"><polygon class="chart-area" points="0,${H} ${line} ${W},${H}" /><polyline class="chart-line" points="${line}" /><circle class="chart-dot" cx="${lx - 4}" cy="${ly}" r="5" /></svg>`;
+          $('[data-delta]').textContent = delta;
+        }
+        drawWealth(2);
+        $$('[data-segmented]').forEach((g) => g.addEventListener('click', (e) => {
+          const seg = e.target.closest('.segment');
+          if (!seg) return;
+          const items = $$('.segment', g);
+          items.forEach((s) => s.setAttribute('aria-selected', String(s === seg)));
+          g.style.setProperty('--index', String(items.indexOf(seg)));
+          if (seg.dataset.range) drawWealth(Number(seg.dataset.range));
+        }));
+
+        /* Documents load with skeletons */
+        const docs = [['November statement', 'PDF · 1.2 MB · 2 Dec'], ['Tax certificate 2025', 'PDF · 340 KB · 28 Nov'], ['Mandate amendment', 'Awaiting your signature']];
+        const loadDocs = () => {
+          $('[data-docs]').innerHTML = docs.map(() => '<div class="doc-row"><span class="skeleton" style="width: 40px; height: 40px; border-radius: var(--radius-md)"></span><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="height: 14px"></span></div>').join('');
+          setTimeout(() => {
+            $('[data-docs]').innerHTML = `<ul class="list">${docs.map(([t, m], i) => `<li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#${i === 2 ? 'i-pen' : 'i-file'}" /></svg></span><span><b class="list-row-title">${t}</b><span class="list-row-meta">${m}</span></span><button class="btn btn-ghost btn-sm" type="button" data-toast="${i === 2 ? 'Signing room opened' : `${t} downloaded`}">${i === 2 ? 'Sign' : 'Open'}</button></li>`).join('')}</ul>`;
+          }, 800);
+        };
+        loadDocs();
+        $('[data-refresh]').addEventListener('click', loadDocs);
+
+        /* Dialog */
+        let last = null;
+        const open = (id) => { const o = $(`#dialog-${id}`); last = document.activeElement; o.hidden = false; requestAnimationFrame(() => o.classList.add('is-open')); setTimeout(() => $('#wire-amount').focus(), 60); };
+        const close = (o) => { o.classList.remove('is-open'); setTimeout(() => { o.hidden = true; last?.focus(); }, 320); };
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => { const o = $('.dialog-overlay.is-open'); if (e.key === 'Escape' && o) close(o); });
+        $('#dialog-wire form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = $('#wire-amount');
+          const v = Number(input.value.replace(/[^0-9.]/g, '')) || 0;
+          const bad = v <= 0 || v > 1200000;
+          input.setAttribute('aria-invalid', String(bad));
+          $('#wire-hint').className = bad ? 'field-error' : 'field-hint';
+          $('#wire-hint').textContent = bad ? 'Enter an amount up to CHF 1,200,000 per day.' : 'Daily limit CHF 1,200,000 · value date 12 Dec';
+          if (bad) return input.focus();
+          close($('#dialog-wire'));
+          toast(`${chf(v)} to ${$('#wire-to').value} sent for second approval`);
+        });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'primary-edge', 'secondary', 'accent', 'structure', 'structure-foreground', 'border', 'ring', 'destructive', 'success', 'warning', 'bleed-1', 'bleed-2', 'sheen', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+        showView();
+      })();
+    </script>
+  </body>
+</html>

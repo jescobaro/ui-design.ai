@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Squallvane · Fluid Storm demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100dvh; }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .mono { font-family: var(--font-mono); font-size: 13px; }
+      .label { color: var(--muted-foreground); font-family: var(--font-mono); font-size: var(--type-label-size); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking); text-transform: uppercase; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      /* On the dark storm canvas only foreground passes. */
+      .on-canvas { --muted-foreground: var(--foreground); }
+
+      .topbar { position: sticky; top: 0; z-index: 100; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; max-width: 1320px; margin: 0 auto; padding: 14px 20px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+      .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--structure); color: var(--structure-foreground); }
+      .topbar-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+
+      .page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; max-width: 1320px; margin: 0 auto; padding: 6px 20px 64px; }
+      .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+
+      /* Price on the canvas */
+      .price { display: grid; align-content: start; gap: 14px; padding: 8px 4px 0; }
+      .pair { display: flex; align-items: center; gap: 12px; }
+      .coin { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--structure); color: var(--structure-foreground); font-family: var(--font-mono); font-size: 13px; }
+      .price-value { font-size: var(--type-figure-size); line-height: var(--type-figure-leading); letter-spacing: var(--type-figure-tracking); }
+      .change { display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 14px; border-radius: var(--radius-full); font-family: var(--font-mono); font-size: 13px; }
+      .figures { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+      .figures div { display: grid; gap: 2px; }
+      .figures .amount { font-size: 15px; }
+      .live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--primary); }
+      .pulse { animation: pulse var(--duration-slow) var(--ease-out); }
+      @keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 60%, transparent); } to { box-shadow: 0 0 0 12px color-mix(in oklab, var(--primary) 0%, transparent); } }
+      .px-chart text { fill: var(--foreground); }
+      .marker { fill: var(--chart-5); stroke: var(--structure); stroke-width: 3; }
+
+      /* Ticket */
+      .rim.card-structure,
+      .rim.surface-structure {
+        background:
+          linear-gradient(var(--structure), var(--structure)) padding-box,
+          conic-gradient(from var(--angle), var(--bleed-2), var(--sheen), var(--bleed-3), var(--bleed-2)) border-box;
+      }
+      .ticket { display: grid; align-content: start; gap: 16px; padding: 24px; border-radius: var(--radius-lg); }
+      .ticket .segmented { display: grid; }
+      .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .summary { display: grid; gap: 8px; margin: 0; padding: 14px 16px; border: 1px solid var(--glass-edge); border-radius: var(--radius-md); background: var(--glass); }
+      .summary div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+      .summary dt { color: var(--muted-foreground); }
+      .summary dd { margin: 0; }
+      .pct { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+      /* Order book */
+      .book { display: grid; gap: 2px; font-family: var(--font-mono); font-size: 13px; }
+      .book-head, .level { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 4px 8px; }
+      .book-head { color: var(--muted-foreground); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+      .level { position: relative; border-radius: 6px; font-variant-numeric: tabular-nums; }
+      .level span:not(:first-child) { text-align: right; }
+      .level::before { content: ""; position: absolute; inset: 0 0 0 auto; width: var(--depth); border-radius: 6px; background: color-mix(in oklab, var(--chart-2) 34%, transparent); z-index: -1; }
+      .level { isolation: isolate; }
+      .spread { display: flex; justify-content: space-between; padding: 10px 8px; margin: 4px 0; border-block: 1px solid var(--border); font-size: 14px; }
+
+      /* Markets */
+      .asset { display: flex; align-items: center; gap: 12px; }
+      .asset b { display: block; font-family: var(--font-mono); font-weight: 500; }
+      .asset div span { display: block; color: var(--muted-foreground); font-size: 12px; }
+      .spark { width: 96px; height: 28px; }
+      .spark polyline { fill: none; stroke-width: 1.75; stroke-linecap: round; }
+
+      /* Staking */
+      .stake { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 14px; }
+      .stake-ring { position: relative; display: grid; place-items: center; }
+      .stake-ring .ring { width: 64px; height: 64px; }
+      .stake-ring .amount { position: absolute; font-size: 12px; }
+      .holdings { display: grid; gap: 14px; }
+
+      .tabbar { display: none; }
+      .lang-toggle { font-family: var(--font-mono, inherit); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
+
+      /* UI kit */
+      .kit-head { display: grid; gap: 8px; max-width: 72ch; }
+      .kit-head h1 { font-size: var(--type-h1-size); letter-spacing: var(--type-h1-tracking); }
+      .kit-body { display: grid; gap: 16px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+      .token b { display: block; font-size: 13px; }
+      .token span { display: block; overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+      .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+      .dialog-head h2 { margin-top: 4px; font-size: var(--type-h2-size); }
+      .dialog-form { display: grid; gap: 18px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+      @media (max-width: 1080px) { .page > * { grid-column: span 12; } }
+      @media (max-width: 768px) {
+        .topbar { grid-template-columns: 1fr auto; padding: 12px 16px; }
+        .topbar .nav-bar { display: none; }
+        .page { gap: 16px; padding: 4px 16px 104px; }
+        .price-value { font-size: 34px; }
+        .px-chart .chart-axis { display: none; }
+        .card, .ticket { padding: 18px; }
+        .hide-sm, .spark { display: none; }
+        .tabbar { position: fixed; right: 16px; bottom: 16px; left: 16px; z-index: 100; display: flex; justify-content: space-around; }
+        .tabbar .nav-link { padding: 0 14px; }
+        .dialog { padding: 24px 20px; }
+      }
+      @media (max-width: 480px) { .ticket .two-up { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /><path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol>
+      <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4" /><path d="M7 20V4" /><path d="m21 8-4-4-4 4" /><path d="M17 4v16" /></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+    </svg>
+
+    <div class="bleed" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <header class="topbar on-canvas">
+      <span class="brand" translate="no"><span class="brand-mark"><svg class="icon icon-sm"><use href="#i-wind" /></svg></span>Squallvane</span>
+      <nav class="nav nav-bar" aria-label="Main">
+        <a class="nav-link" href="#overview" data-nav="overview">Trade</a>
+        <a class="nav-link" href="#overview">Markets</a>
+        <a class="nav-link" href="#overview">Earn</a>
+        <a class="nav-link" href="#overview">Wallet</a>
+        <a class="nav-link" href="#kit" data-nav="kit">UI kit</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="btn btn-icon btn-ghost" type="button" aria-label="Alerts" data-toast="ETH crossed $3,600.00"><svg class="icon"><use href="#i-bell" /></svg></button>
+        <button class="btn btn-icon btn-ghost" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <button class="btn btn-icon btn-ghost lang-toggle" type="button" data-lang-toggle>ES</button>
+        <span class="avatar">RK</span>
+      </div>
+    </header>
+
+    <main class="page" data-view="overview">
+      <section class="price on-canvas span-8 reveal" aria-labelledby="pair-title">
+        <div class="row" style="flex-wrap: wrap; align-items: flex-end">
+          <div style="display: grid; gap: 10px">
+            <div class="pair"><span class="coin">₿</span><div><h1 id="pair-title" class="mono" style="font-size: 16px; font-weight: 500">BTC / USD</h1><span class="label"><span class="live-dot" data-dot></span>Live · Bitcoin</span></div></div>
+            <span class="amount amount-chroma price-value" data-price>$97,412<span class="amount-minor">.50</span></span>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Range" style="--count: 4; --index: 1" data-segmented>
+            <button class="segment" role="tab" aria-selected="false" data-range="1H">1H</button>
+            <button class="segment" role="tab" aria-selected="true" data-range="1D">1D</button>
+            <button class="segment" role="tab" aria-selected="false" data-range="1W">1W</button>
+            <button class="segment" role="tab" aria-selected="false" data-range="1M">1M</button>
+          </div>
+        </div>
+        <div class="figures">
+          <span class="change surface-structure"><span class="amount amount-up">▲ +$2,044.10</span><span class="amount amount-up">+2.14%</span><span class="muted">24h</span></span>
+          <div><span class="label">24h high</span><span class="amount">$98,120.00</span></div>
+          <div><span class="label">24h low</span><span class="amount">$94,880.40</span></div>
+          <div class="hide-sm"><span class="label">Volume</span><span class="amount">$41.2B</span></div>
+        </div>
+        <div class="px-chart" id="px-chart"></div>
+      </section>
+
+      <section class="card card-structure rim ticket span-4 reveal" aria-labelledby="ticket-title">
+        <div class="row">
+          <div><span class="label">Order ticket</span><h2 class="card-title" id="ticket-title">Trade BTC</h2></div>
+          <span class="badge badge-soft">Spot</span>
+        </div>
+        <div class="segmented" role="tablist" aria-label="Side" style="--count: 2; --index: 0" data-segmented data-side>
+          <button class="segment" role="tab" aria-selected="true" data-side-value="Buy">Buy</button>
+          <button class="segment" role="tab" aria-selected="false" data-side-value="Sell">Sell</button>
+        </div>
+        <label class="field"><span class="field-label">Order type</span><span class="select"><select class="input" data-type><option value="Limit">Limit</option><option value="Market">Market</option></select></span></label>
+        <div class="two-up">
+          <label class="field"><span class="field-label">Size</span><span class="input-group"><input class="input input-figure" style="font-family: var(--font-figure)" data-size inputmode="decimal" value="0.2500" /><span class="input-suffix">BTC</span></span></label>
+          <label class="field"><span class="field-label">Limit</span><span class="input-group"><input class="input" style="font-family: var(--font-figure)" data-limit inputmode="decimal" value="97,400.00" /><span class="input-suffix">USD</span></span></label>
+        </div>
+        <div class="pct" data-pct>
+          <button class="chip" type="button" data-share="0.25">25%</button><button class="chip" type="button" aria-pressed="true" data-share="0.5">50%</button><button class="chip" type="button" data-share="0.75">75%</button><button class="chip" type="button" data-share="1">Max</button>
+        </div>
+        <dl class="summary">
+          <div><dt>Est. total</dt><dd class="amount" data-total>$24,350.00</dd></div>
+          <div><dt>Fee 0.10%</dt><dd class="amount" data-fee>$24.35</dd></div>
+          <div><dt>Available</dt><dd class="amount">$48,702.18</dd></div>
+        </dl>
+        <button class="btn btn-primary btn-block" type="button" data-open="order" data-submit-label>Buy 0.2500 BTC</button>
+      </section>
+
+      <section class="card span-4 reveal" aria-labelledby="book-title">
+        <header class="card-header"><h2 class="card-title" id="book-title">Order book</h2><span class="label">0.50 step</span></header>
+        <div class="book">
+          <div class="book-head"><span>Price</span><span style="text-align: right">Size</span><span style="text-align: right">Total</span></div>
+          <div data-asks></div>
+          <div class="spread"><span class="amount" data-mid>97,412.50</span><span class="muted">Spread 1.00</span></div>
+          <div data-bids></div>
+        </div>
+      </section>
+
+      <section class="card span-8 reveal" aria-labelledby="mk-title">
+        <header class="card-header"><h2 class="card-title" id="mk-title">Markets</h2><a class="link" href="#overview">All 214 pairs</a></header>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Asset</th><th class="num">Price</th><th class="num">24h</th><th class="num hide-sm">Volume</th><th class="num hide-sm">7d</th></tr></thead>
+            <tbody data-markets></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card span-6 reveal" aria-labelledby="stake-title">
+        <header class="card-header"><h2 class="card-title" id="stake-title">Staking</h2><span class="label">Rewards paid daily</span></header>
+        <ul class="list">
+          <li class="list-row stake"><div class="stake-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 64"><circle class="ring-track" cx="60" cy="60" r="52" /><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" /></svg><span class="amount">64%</span></div><span><b class="list-row-title">ETH · 3.2% APY</b><span class="list-row-meta mono">6.40 of 10.00 ETH staked</span></span><span class="amount amount-up">+0.0182</span></li>
+          <li class="list-row stake"><div class="stake-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 38"><circle class="ring-track" cx="60" cy="60" r="52" /><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" /></svg><span class="amount">38%</span></div><span><b class="list-row-title">SOL · 6.8% APY</b><span class="list-row-meta mono">48.0 of 126.0 SOL staked</span></span><span class="amount amount-up">+0.0894</span></li>
+        </ul>
+        <button class="btn btn-secondary btn-block" type="button" data-toast="Staking preview ready: 2.0 ETH at 3.2%" style="margin-top: 12px">Stake more</button>
+      </section>
+
+      <section class="card span-6 reveal" aria-labelledby="pf-title">
+        <header class="card-header"><h2 class="card-title" id="pf-title">Portfolio</h2><span class="amount">$186,240.12</span></header>
+        <div class="holdings">
+          <div><div class="row"><span class="mono">BTC · 1.1820</span><span class="amount">$115,141.58 <span class="muted">62%</span></span></div><div class="progress" style="--value: 62%"><span class="progress-fill"></span></div></div>
+          <div><div class="row"><span class="mono">ETH · 10.000</span><span class="amount">$36,120.00 <span class="muted">19%</span></span></div><div class="progress" style="--value: 19%"><span class="progress-fill"></span></div></div>
+          <div><div class="row"><span class="mono">SOL · 126.0</span><span class="amount">$26,710.74 <span class="muted">14%</span></span></div><div class="progress" style="--value: 14%"><span class="progress-fill"></span></div></div>
+          <div><div class="row"><span class="mono">USDC</span><span class="amount">$8,267.80 <span class="muted">5%</span></span></div><div class="progress" style="--value: 5%"><span class="progress-fill"></span></div></div>
+        </div>
+      </section>
+    </main>
+
+    <main class="page" data-view="kit" hidden>
+      <header class="kit-head on-canvas span-12">
+        <p class="label">Fluid Storm · UI kit</p>
+        <h1>Every component, liquid and exact</h1>
+        <p>Rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+      </header>
+      <section class="card span-12"><header class="card-header"><h2 class="card-title">Tokens in this mode</h2><span class="badge badge-outline" data-mode-label>Dark</span></header><div class="swatches" data-tokens></div></section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Type</h2><span class="muted">System UI · DM Mono</span></header>
+        <div class="kit-body">
+          <span class="type-figure amount-chroma">$97,412.50</span>
+          <span class="type-h1">Trade BTC</span>
+          <span class="type-body">Limit orders rest on the book until they fill or you cancel them.</span>
+          <span class="type-label">24h volume</span>
+          <span class="type-mono">14:32:08 UTC · BUY 0.2500 BTC LMT 97,400.00</span>
+        </div>
+      </section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Buttons</h2><span class="muted">One orange per screen</span></header>
+        <div class="kit-body">
+          <div class="kit-row"><button class="btn btn-primary" type="button">Buy BTC</button><button class="btn btn-secondary" type="button">Deposit</button><button class="btn btn-glass" type="button">Convert</button><button class="btn btn-ghost" type="button">Cancel</button></div>
+          <div class="kit-row"><button class="btn btn-primary btn-sm" type="button" disabled>Place order</button><button class="btn btn-icon btn-glass" type="button" aria-label="Swap"><svg class="icon"><use href="#i-swap" /></svg></button><a class="link" href="#kit">Fee schedule</a></div>
+          <div class="surface-structure rim" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px; border-radius: var(--radius-lg)"><button class="btn btn-primary btn-sm" type="button">On matte: strongest</button><span class="amount amount-up">▲ +2.14%</span><span class="amount amount-down">▼ −0.38%</span></div>
+        </div>
+      </section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Inputs</h2><span class="muted">Mono numbers</span></header>
+        <div class="kit-body">
+          <label class="field"><span class="field-label">Wallet address</span><input class="input" placeholder="bc1q…" /><span class="field-hint">Only send BTC on the Bitcoin network.</span></label>
+          <label class="field"><span class="field-label">Size</span><span class="input-group"><input class="input input-amount" value="4.0000" aria-invalid="true" /><span class="input-suffix">BTC</span></span><span class="field-error">Exceeds your available balance by 2.8180 BTC.</span></label>
+        </div>
+      </section>
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Selection &amp; status</h2><span class="muted">Morphing pill, badges</span></header>
+        <div class="kit-body">
+          <div class="segmented" role="tablist" aria-label="Range" style="--count: 4; --index: 2" data-segmented><button class="segment" role="tab" aria-selected="false">1H</button><button class="segment" role="tab" aria-selected="false">1D</button><button class="segment" role="tab" aria-selected="true">1W</button><button class="segment" role="tab" aria-selected="false">1M</button></div>
+          <div class="kit-row"><span class="badge badge-soft">Spot</span><span class="badge badge-soft" data-tone="success">Filled</span><span class="badge badge-soft" data-tone="warning">Open</span><span class="badge badge-soft" data-tone="destructive">Rejected</span><span class="badge badge-solid" data-tone="accent">Live</span></div>
+          <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Confirm every order</label>
+          <div class="progress" style="--value: 64%"><span class="progress-fill"></span></div>
+          <div style="display: grid; gap: 8px"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 40%; height: 14px"></span></div>
+          <div class="alert" data-tone="accent"><span class="alert-icon"><svg class="icon"><use href="#i-zap" /></svg></span><div class="alert-body"><b>ETH crossed $3,600.00</b><span class="mono">14:29:51 UTC</span></div></div>
+          <button class="btn btn-secondary" type="button" data-open="order">Open dialog</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav nav-bar tabbar" aria-label="Mobile">
+      <a class="nav-link" href="#overview" data-nav="overview" aria-label="Trade"><svg class="icon"><use href="#i-line" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Convert"><svg class="icon"><use href="#i-swap" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Earn"><svg class="icon"><use href="#i-layers" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Wallet"><svg class="icon"><use href="#i-wallet" /></svg></a>
+      <a class="nav-link" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-order" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="o-title" novalidate>
+        <div class="dialog-head"><div><p class="label">Spot · BTC / USD</p><h2 id="o-title">Review order</h2></div><button class="btn btn-icon btn-sm btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button></div>
+        <div class="dialog-form">
+          <dl class="summary" data-review></dl>
+          <label class="switch"><input type="checkbox" role="switch" data-confirm /><span class="switch-track"></span>I checked the side, size and price</label>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>Back</button><button class="btn btn-primary" type="submit" data-place disabled>Place order</button></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Squallvane · Fluid Storm demo': 'Squallvane · demo de Fluid Storm',
+          Main: 'Principal',
+          Trade: 'Operar',
+          Markets: 'Mercados',
+          Earn: 'Ganar',
+          Wallet: 'Billetera',
+          'UI kit': 'Kit de UI',
+          Alerts: 'Alertas',
+          'ETH crossed $3,600.00': 'ETH superó los $3,600.00',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Live · Bitcoin': 'En vivo · Bitcoin',
+          Range: 'Rango',
+          '24h': '24 h',
+          '24h high': 'Máx. 24 h',
+          '24h low': 'Mín. 24 h',
+          Volume: 'Volumen',
+          Now: 'Ahora',
+          Fri: 'vie',
+          Sun: 'dom',
+          Tue: 'mar',
+          'Nov 11': '11 nov',
+          'Nov 21': '21 nov',
+          'Dec 1': '1 dic',
+          'Order ticket': 'Boleta de orden',
+          'Trade BTC': 'Operar BTC',
+          Spot: 'Spot',
+          Side: 'Lado',
+          Buy: 'Comprar',
+          Sell: 'Vender',
+          'Order type': 'Tipo de orden',
+          Limit: 'Límite',
+          Market: 'Mercado',
+          Size: 'Cantidad',
+          Max: 'Máx.',
+          'Est. total': 'Total est.',
+          'Fee 0.10%': 'Comisión 0.10%',
+          Fee: 'Comisión',
+          Available: 'Disponible',
+          'Order book': 'Libro de órdenes',
+          '0.50 step': 'Paso 0.50',
+          Price: 'Precio',
+          Total: 'Total',
+          'Spread 1.00': 'Spread 1.00',
+          'All 214 pairs': 'Los 214 pares',
+          Asset: 'Activo',
+          '7d': '7 d',
+          Bitcoin: 'Bitcoin',
+          Ethereum: 'Ethereum',
+          Solana: 'Solana',
+          Chainlink: 'Chainlink',
+          Avalanche: 'Avalanche',
+          Staking: 'Staking',
+          'Rewards paid daily': 'Recompensas diarias',
+          '6.40 of 10.00 ETH staked': '6.40 de 10.00 ETH en staking',
+          '48.0 of 126.0 SOL staked': '48.0 de 126.0 SOL en staking',
+          'Staking preview ready: 2.0 ETH at 3.2%': 'Vista previa de staking lista: 2.0 ETH al 3.2%',
+          'Stake more': 'Hacer más staking',
+          Portfolio: 'Cartera',
+          'Fluid Storm · UI kit': 'Fluid Storm · Kit de UI',
+          'Every component, liquid and exact': 'Cada componente, líquido y exacto',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see both modes.':
+            'Renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Dark: 'Oscuro',
+          Light: 'Claro',
+          Type: 'Tipo',
+          'System UI · DM Mono': 'System UI · DM Mono',
+          'Limit orders rest on the book until they fill or you cancel them.':
+            'Las órdenes límite esperan en el libro hasta que se ejecutan o las cancelas.',
+          '24h volume': 'Volumen 24 h',
+          '14:32:08 UTC · BUY 0.2500 BTC LMT 97,400.00': '14:32:08 UTC · COMPRA 0.2500 BTC LMT 97,400.00',
+          Buttons: 'Botones',
+          'One orange per screen': 'Un naranja por pantalla',
+          'Buy BTC': 'Comprar BTC',
+          Deposit: 'Depositar',
+          Convert: 'Convertir',
+          Cancel: 'Cancelar',
+          'Place order': 'Enviar orden',
+          Swap: 'Intercambiar',
+          'Fee schedule': 'Tabla de comisiones',
+          'On matte: strongest': 'Sobre mate: el más fuerte',
+          Inputs: 'Campos',
+          'Mono numbers': 'Números mono',
+          'Wallet address': 'Dirección de billetera',
+          'bc1q…': 'bc1q…',
+          'Only send BTC on the Bitcoin network.': 'Envía BTC solo por la red de Bitcoin.',
+          'Exceeds your available balance by 2.8180 BTC.': 'Supera tu saldo disponible en 2.8180 BTC.',
+          'Selection & status': 'Selección y estado',
+          'Morphing pill, badges': 'Píldora que se transforma, insignias',
+          Filled: 'Ejecutada',
+          Open: 'Abierta',
+          Rejected: 'Rechazada',
+          Live: 'En vivo',
+          'Confirm every order': 'Confirmar cada orden',
+          'Open dialog': 'Abrir diálogo',
+          Mobile: 'Móvil',
+          'Spot · BTC / USD': 'Spot · BTC / USD',
+          'Review order': 'Revisar orden',
+          Close: 'Cerrar',
+          'I checked the side, size and price': 'Revisé el lado, la cantidad y el precio',
+          Back: 'Volver',
+        };
+        const ES_PATTERNS = [
+          [/^Buy ([\d.,]+) BTC$/, 'Comprar $1 BTC'],
+          [/^Sell ([\d.,]+) BTC$/, 'Vender $1 BTC'],
+          [/^Order placed · (\S+) · BUY (.+)$/, 'Orden enviada · $1 · COMPRA $2'],
+          [/^Order placed · (\S+) · SELL (.+)$/, 'Orden enviada · $1 · VENTA $2'],
+          [/^BTC price, (\w+)$/, 'Precio de BTC, $1'],
+          [/^([\d.,]+k)$/, '$1'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const usd = (v, d = 2) => `$${v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+        const num = (v) => Number(String(v).replace(/[^0-9.]/g, '')) || 0;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) toast(t.dataset.toast); });
+
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => { el.style.setProperty('--reveal-index', String(i % 6)); io.observe(el); });
+
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        const walk = (seed, n, start, drift, vol) => { let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5; const out = [start]; for (let i = 1; i < n; i += 1) out.push(out[i - 1] * (1 + drift + r() * vol)); return out; };
+
+        /* Liquid price chart on the canvas */
+        let price = 97412.5;
+        const ranges = { '1H': [60, 3, 0.0001, 0.0016, ['14:00', '14:15', '14:30', 'Now']], '1D': [72, 7, 0.0003, 0.004, ['00:00', '06:00', '12:00', 'Now']], '1W': [56, 11, 0.0005, 0.012, ['Fri', 'Sun', 'Tue', 'Now']], '1M': [60, 17, 0.002, 0.02, ['Nov 11', 'Nov 21', 'Dec 1', 'Now']] };
+        let current = '1D';
+        function drawChart() {
+          const [n, seed, drift, vol, ticks] = ranges[current];
+          const raw = walk(seed, n, 1, drift, vol);
+          const k = price / raw[raw.length - 1];
+          const data = raw.map((v) => v * k);
+          const W = 860, H = 300, top = 14, bottom = 26, right = 70;
+          const min = Math.min(...data), max = Math.max(...data), pad = (max - min) * 0.12;
+          const x = (i) => (i / (n - 1)) * (W - right);
+          const y = (v) => top + (1 - (v - min + pad) / (max - min + pad * 2)) * (H - top - bottom);
+          let svg = '';
+          for (let i = 0; i <= 3; i += 1) { const v = min - pad + ((max - min + pad * 2) / 3) * i; svg += `<line class="chart-grid" x1="0" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" /><text class="chart-axis" x="${W - right + 10}" y="${y(v) + 4}">${Math.round(v).toLocaleString('en-US')}</text>`; }
+          ticks.forEach((t, i) => (svg += `<text class="chart-axis" x="${(i / (ticks.length - 1)) * (W - right)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'}">${t}</text>`));
+          const line = data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+          svg += `<polygon class="chart-area" points="0,${H - bottom} ${line} ${x(n - 1)},${H - bottom}" /><polyline class="chart-line" points="${line}" /><circle class="marker" cx="${x(n - 1)}" cy="${y(data[n - 1])}" r="6" />`;
+          $('#px-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="BTC price, ${current}">${svg}</svg>`;
+        }
+        drawChart();
+
+        /* Segmented controls morph */
+        $$('[data-segmented]').forEach((g) => g.addEventListener('click', (e) => {
+          const seg = e.target.closest('.segment');
+          if (!seg) return;
+          const items = $$('.segment', g);
+          items.forEach((s) => s.setAttribute('aria-selected', String(s === seg)));
+          g.style.setProperty('--index', String(items.indexOf(seg)));
+          if (seg.dataset.range) { current = seg.dataset.range; drawChart(); }
+          if (seg.dataset.sideValue) updateTicket();
+        }));
+        $('[data-pct]').addEventListener('click', (e) => {
+          const c = e.target.closest('.chip');
+          if (!c) return;
+          $$('.chip', e.currentTarget).forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+          const pct = Number(c.dataset.share);
+          $('[data-size]').value = ((48702.18 * pct) / num($('[data-limit]').value)).toFixed(4);
+          updateTicket();
+        });
+
+        /* Ticket */
+        const side = () => $('[data-side] [aria-selected="true"]').dataset.sideValue;
+        const fill = () => ($('[data-type]').value === 'Market' ? price : num($('[data-limit]').value));
+        function updateTicket() {
+          const size = num($('[data-size]').value);
+          const total = size * fill();
+          $('[data-total]').textContent = usd(total);
+          $('[data-fee]').textContent = usd(total * 0.001);
+          $('[data-submit-label]').textContent = `${side()} ${size.toFixed(4)} BTC`;
+        }
+        ['[data-size]', '[data-limit]', '[data-type]'].forEach((s) => $(s).addEventListener('input', updateTicket));
+
+        /* Order book */
+        function drawBook() {
+          const asks = Array.from({ length: 6 }, (_, i) => [price + (5 - i) * 0.5 + 0.5, 0.1 + ((i * 37) % 9) / 10]);
+          const bids = Array.from({ length: 6 }, (_, i) => [price - i * 0.5 - 0.5, 0.15 + ((i * 53) % 11) / 10]);
+          const maxSize = Math.max(...asks.map((a) => a[1]), ...bids.map((b) => b[1]));
+          const row = ([p, s], cls) => `<div class="level" style="--depth:${(s / maxSize) * 100}%"><span class="amount ${cls}">${p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="amount">${s.toFixed(4)}</span><span class="amount muted">${(p * s / 1000).toFixed(1)}k</span></div>`;
+          $('[data-asks]').innerHTML = asks.map((a) => row(a, 'amount-down')).join('');
+          $('[data-bids]').innerHTML = bids.map((b) => row(b, 'amount-up')).join('');
+          $('[data-mid]').textContent = price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        drawBook();
+
+        /* Markets */
+        const markets = [['BTC', 'Bitcoin', 97412.5, 2.14, '41.2B', 3], ['ETH', 'Ethereum', 3612.0, 1.08, '18.7B', 5], ['SOL', 'Solana', 211.99, -0.62, '4.1B', 7], ['LINK', 'Chainlink', 24.81, 3.9, '1.2B', 9], ['AVAX', 'Avalanche', 48.6, -1.44, '880M', 13]];
+        $('[data-markets]').innerHTML = markets.map(([sym, name, p, ch, vol, seed]) => {
+          const pts = walk(seed, 24, 1, ch / 2400, 0.012); const mn = Math.min(...pts), mx = Math.max(...pts);
+          const line = pts.map((v, i) => `${((i / 23) * 96).toFixed(1)},${(26 - ((v - mn) / (mx - mn || 1)) * 24).toFixed(1)}`).join(' ');
+          const up = ch >= 0;
+          return `<tr><td><div class="asset"><span class="coin" style="width: 34px; height: 34px; font-size: 11px">${sym.slice(0, 3)}</span><div><b>${sym}</b><span>${name}</span></div></div></td><td class="num"><span class="amount">${usd(p)}</span></td><td class="num"><span class="amount ${up ? 'amount-up' : 'amount-down'}">${up ? '▲ +' : '▼ −'}${Math.abs(ch).toFixed(2)}%</span></td><td class="num hide-sm"><span class="amount">$${vol}</span></td><td class="num hide-sm"><svg class="spark" viewBox="0 0 96 28" preserveAspectRatio="none"><polyline points="${line}" style="stroke: var(--chart-${up ? 1 : 2})" /></svg></td></tr>`;
+        }).join('');
+
+        /* Live: prices update in place; the dot pulses once per tick */
+        setInterval(() => {
+          price = Math.max(1, Math.round((price + (Math.random() - 0.48) * 24) * 2) / 2);
+          const [whole, cents] = usd(price).split('.');
+          $('[data-price]').innerHTML = `${whole}<span class="amount-minor">.${cents}</span>`;
+          drawBook();
+          updateTicket();
+          if (!reduce) { const d = $('[data-dot]'); d.classList.remove('pulse'); void d.offsetWidth; d.classList.add('pulse'); }
+        }, 2400);
+
+        /* Dialog */
+        let last = null;
+        const confirmBox = $('[data-confirm]');
+        const place = $('[data-place]');
+        const open = (id) => {
+          const o = $(`#dialog-${id}`);
+          const size = num($('[data-size]').value);
+          $('[data-review]').innerHTML = [['Side', side()], ['Type', $('[data-type]').value], ['Size', `${size.toFixed(4)} BTC`], ['Price', usd(fill())], ['Fee', usd(size * fill() * 0.001)], ['Total', usd(size * fill() * 1.001)]].map(([k, v]) => `<div><dt>${k}</dt><dd class="amount">${v}</dd></div>`).join('');
+          confirmBox.checked = false; place.disabled = true;
+          last = document.activeElement; o.hidden = false;
+          requestAnimationFrame(() => o.classList.add('is-open'));
+          setTimeout(() => confirmBox.focus(), 60);
+        };
+        const close = (o) => { o.classList.remove('is-open'); setTimeout(() => { o.hidden = true; last?.focus(); }, 320); };
+        confirmBox.addEventListener('change', () => (place.disabled = !confirmBox.checked));
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => { const o = $('.dialog-overlay.is-open'); if (e.key === 'Escape' && o) close(o); });
+        $('#dialog-order form').addEventListener('submit', (e) => { e.preventDefault(); if (!confirmBox.checked) return; close($('#dialog-order')); toast(`Order placed · GL-48213 · ${side().toUpperCase()} ${num($('[data-size]').value).toFixed(4)} BTC`); });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'secondary', 'accent', 'structure', 'border', 'ring', 'destructive', 'success', 'warning', 'glass', 'bleed-1', 'bleed-2', 'bleed-3', 'sheen', 'chroma-r', 'chroma-c', 'chart-1', 'chart-2', 'chart-5'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+        showView();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{name}} demo</title>
+    <!-- Contract with the gallery: honor ?theme=light|dark, toggle .dark on <html>, and show the UI kit on #kit. -->
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. */
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        display: grid;
+        gap: 24px;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 40px 24px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1 translate="no">{{name}}</h1>
+          <p class="muted">TODO: replace this with a real screen for the product named in the front matter.</p>
+        </div>
+        <div class="row">
+          <a class="btn btn-ghost" href="#overview">App</a>
+          <a class="btn btn-ghost" href="#kit">UI kit</a>
+          <button class="btn btn-secondary" type="button" data-theme-toggle>Toggle theme</button>
+          <button class="btn btn-ghost" type="button" data-lang-toggle>ES</button>
+        </div>
+      </header>
+
+      <section data-view="overview">
+        <article class="card">
+          <h2>Overview</h2>
+          <p class="muted">Show the design in a realistic product screen, never lorem ipsum.</p>
+          <div class="row">
+            <button class="btn btn-primary" type="button">Primary action</button>
+            <button class="btn btn-secondary" type="button">Secondary</button>
+          </div>
+        </article>
+      </section>
+
+      <section data-view="kit" hidden>
+        <article class="card">
+          <h2>UI kit</h2>
+          <div class="row">
+            <button class="btn btn-primary" type="button">Primary</button>
+            <button class="btn btn-secondary" type="button">Secondary</button>
+            <button class="btn btn-ghost" type="button">Ghost</button>
+            <button class="btn btn-primary" type="button" disabled>Disabled</button>
+          </div>
+          <p><input class="input" placeholder="Input" /></p>
+          <div class="row">
+            <span class="badge">Primary</span>
+            <span class="badge" data-tone="success">Success</span>
+            <span class="badge" data-tone="warning">Warning</span>
+            <span class="badge" data-tone="destructive">Destructive</span>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          App: 'App',
+          'UI kit': 'Kit de UI',
+          'Toggle theme': 'Cambiar tema',
+          'TODO: replace this with a real screen for the product named in the front matter.':
+            'TODO: sustituye esto por una pantalla real del producto indicado en el front matter.',
+          Overview: 'Resumen',
+          'Show the design in a realistic product screen, never lorem ipsum.': 'Muestra el diseño en una pantalla de producto realista, nunca con lorem ipsum.',
+          'Primary action': 'Acción principal',
+          Secondary: 'Secundario',
+          Primary: 'Principal',
+          Ghost: 'Fantasma',
+          Disabled: 'Desactivado',
+          Input: 'Campo',
+          Success: 'Éxito',
+          Warning: 'Aviso',
+          Destructive: 'Destructivo',
+        };
+        const ES_PATTERNS = [
+          [/^(.+) demo$/, 'Demo de $1'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      document.querySelector('[data-theme-toggle]').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+      const showView = () => {
+        const view = location.hash === '#kit' ? 'kit' : 'overview';
+        document.querySelectorAll('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+      };
+      window.addEventListener('hashchange', showView);
+      showView();
+    </script>
+  </body>
+</html>

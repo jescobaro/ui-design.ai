@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hemmly · Spatial Polar demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Figtree:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100dvh; }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .label { color: var(--muted-foreground); font-size: var(--type-label-size); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking); text-transform: uppercase; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .lang-toggle { font-family: var(--font-mono, inherit); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
+
+      .stage { display: grid; grid-template-columns: 60px minmax(0, 1fr) 340px; align-items: start; gap: 24px 32px; max-width: 1400px; min-height: 100dvh; margin: 0 auto; padding: 40px 32px 64px; }
+      .tabs-ornament { position: sticky; top: 160px; z-index: 100; margin-top: 150px; }
+      .main-col { display: grid; gap: 40px; min-width: 0; }
+      .window-wrap { position: relative; }
+      .toolbar { position: relative; z-index: 100; display: flex; justify-content: center; margin-top: -30px; }
+      .toolbar .ornament { gap: 4px; padding: 6px; }
+      .sep { width: 1px; height: 24px; margin: 0 6px; background: var(--border); }
+      .window-sub { margin-top: 6px; font-size: 14px; }
+      .window-tools { display: flex; align-items: center; gap: 10px; }
+      .budget { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; }
+      .budget .amount { font-size: var(--type-figure-size); line-height: var(--type-figure-leading); letter-spacing: var(--type-figure-tracking); }
+      .budget-bar { display: grid; gap: 8px; margin: 16px 0 4px; }
+      .chart-wrap { margin: 18px 0 26px; }
+      .chart-today { fill: var(--chart-5); }
+      .platters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .platters .card { display: grid; gap: 12px; }
+      .platters .stat-value { font-size: 22px; }
+
+      .side { display: grid; gap: 24px; padding-top: 28px; }
+      .side .window { padding: 26px; }
+      .goal { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 14px; padding: 14px; }
+      .goal-ring { position: relative; display: grid; place-items: center; }
+      .goal-ring .ring { width: 72px; height: 72px; }
+      .goal-ring .amount { position: absolute; font-size: 15px; }
+      .goal b { display: block; }
+      .goal span { font-size: 13px; }
+      .goals { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+      .family { display: flex; margin-bottom: 14px; }
+      .family .avatar + .avatar { margin-left: -10px; }
+      .owe { display: grid; gap: 12px; }
+
+      .bottom-ornament { display: none; }
+
+      .kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .kit-grid .card { display: grid; align-content: start; gap: 14px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+      .token b { display: block; font-size: 13px; }
+      .token span { display: block; overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+      .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+      .dialog-head h2 { margin-top: 4px; font-size: var(--type-h2-size); }
+      .dialog-form { display: grid; gap: 18px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+      @media (max-width: 1180px) {
+        .stage { grid-template-columns: 60px minmax(0, 1fr); }
+        .side { grid-column: 2; grid-template-columns: 1fr 1fr; padding-top: 0; }
+        .side .window-side { transform: none; }
+        .platters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 768px) {
+        .stage { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px 16px 112px; }
+        .tabs-ornament { display: none; }
+        .side { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+        .window { padding: 22px 18px; border-radius: 32px; transform: none; }
+        .window-bar { flex-direction: column; align-items: flex-start; }
+        .platters, .kit-grid { grid-template-columns: minmax(0, 1fr); }
+        .toolbar { margin-top: 12px; }
+        .toolbar .ornament { flex-wrap: wrap; justify-content: center; border-radius: var(--radius-md); }
+        .sep { display: none; }
+        .bottom-ornament { position: fixed; bottom: 16px; left: 50%; z-index: 100; display: inline-flex; transform: translateX(-50%); }
+        .dialog { padding: 26px 20px; border-radius: 32px; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></symbol>
+      <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z" /><path d="M2 9v1c0 1.1.9 2 2 2h1" /><path d="M16 11h.01" /></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+      <symbol id="i-split" viewBox="0 0 24 24"><path d="M16 3h5v5" /><path d="M8 3H3v5" /><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /><path d="m15 9 6-6" /></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" /><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" /></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></symbol>
+      <symbol id="i-baby" viewBox="0 0 24 24"><path d="M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5" /><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1" /></symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+    </svg>
+
+    <div class="environment" aria-hidden="true"><span></span><span></span></div>
+
+    <div class="stage">
+      <nav class="ornament ornament-vertical tabs-ornament" aria-label="Sections">
+        <a class="ornament-item" href="#overview" data-nav="overview" aria-label="Household"><svg class="icon"><use href="#i-home" /></svg></a>
+        <a class="ornament-item" href="#overview" aria-label="Bills"><svg class="icon"><use href="#i-receipt" /></svg></a>
+        <a class="ornament-item" href="#overview" aria-label="Savings"><svg class="icon"><use href="#i-piggy" /></svg></a>
+        <a class="ornament-item" href="#overview" aria-label="Family"><svg class="icon"><use href="#i-users" /></svg></a>
+        <a class="ornament-item" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+        <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+      </nav>
+
+      <div class="main-col" data-view="overview">
+        <div class="window-wrap scene reveal">
+          <section class="window" data-tilt aria-labelledby="hh-title">
+            <header class="window-bar">
+              <div>
+                <h1 class="window-title" id="hh-title">Household</h1>
+                <p class="window-sub muted">Ana &amp; Marco · December budget</p>
+              </div>
+              <div class="window-tools">
+                <div class="segmented" role="tablist" aria-label="Period" style="--count: 3; --index: 0" data-segmented>
+                  <button class="segment" role="tab" aria-selected="true" data-period="0">Month</button>
+                  <button class="segment" role="tab" aria-selected="false" data-period="1">Quarter</button>
+                  <button class="segment" role="tab" aria-selected="false" data-period="2">Year</button>
+                </div>
+                <button class="btn btn-icon btn-glass" type="button" aria-label="More options"><svg class="icon"><use href="#i-more" /></svg></button>
+              </div>
+            </header>
+            <div class="budget">
+              <span class="amount" data-left>$1,580<span class="amount-minor">.40</span></span>
+              <span class="muted" data-left-note>left of $8,000 this month · 20 days to go</span>
+            </div>
+            <div class="budget-bar"><div class="progress" style="--value: 80%" data-bar><span class="progress-fill"></span></div></div>
+            <div class="chart-wrap" id="spend-chart"></div>
+            <div class="platters">
+              <article class="card gaze"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-cart" /></svg></span><span class="badge badge-soft">Shared</span></div><div class="stat"><span class="stat-label">Groceries</span><span class="stat-value">$912</span><span class="stat-delta">of $1,200</span></div><div class="progress" style="--value: 76%"><span class="progress-fill"></span></div></article>
+              <article class="card gaze"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-zap" /></svg></span><span class="badge badge-soft" data-tone="accent">Due</span></div><div class="stat"><span class="stat-label">Utilities</span><span class="stat-value">$486</span><span class="stat-delta">of $520</span></div><div class="progress" data-tone="warning" style="--value: 93%"><span class="progress-fill"></span></div></article>
+              <article class="card gaze"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-baby" /></svg></span><span class="badge badge-soft">2 kids</span></div><div class="stat"><span class="stat-label">Kids</span><span class="stat-value">$1,140</span><span class="stat-delta">of $1,600</span></div><div class="progress" style="--value: 71%"><span class="progress-fill"></span></div></article>
+              <article class="card gaze"><div class="row"><span class="icon-tile"><svg class="icon"><use href="#i-home" /></svg></span><span class="badge badge-soft">Fixed</span></div><div class="stat"><span class="stat-label">Home</span><span class="stat-value">$3,200</span><span class="stat-delta">mortgage paid</span></div><div class="progress" data-tone="success" style="--value: 100%"><span class="progress-fill"></span></div></article>
+            </div>
+          </section>
+          <div class="toolbar">
+            <div class="ornament" role="toolbar" aria-label="Household actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-toast="Split $84.20 dinner 50/50 with Marco"><svg class="icon"><use href="#i-split" /></svg>Split a bill</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-toast="Expense added: $36.80 pharmacy"><svg class="icon"><use href="#i-plus" /></svg>Add expense</button>
+              <span class="sep" aria-hidden="true"></span>
+              <button class="btn btn-primary btn-sm" type="button" data-open="pay"><svg class="icon"><use href="#i-receipt" /></svg>Pay bills</button>
+            </div>
+          </div>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+
+        <div class="window-wrap scene reveal">
+          <section class="window" aria-labelledby="bills-title">
+            <header class="window-bar" style="margin-bottom: 18px">
+              <h2 class="window-title" id="bills-title" style="font-size: var(--type-h2-size)">Bills</h2>
+              <a class="link" href="#overview">Calendar view</a>
+            </header>
+            <div class="alert" data-tone="accent" style="margin-bottom: 12px"><span class="alert-icon"><svg class="icon"><use href="#i-zap" /></svg></span><div class="alert-body"><b>Electricity is due tomorrow</b><span>$142.60 to Brattvik Power · autopay is off</span></div></div>
+            <ul class="list">
+              <li class="list-row gaze"><span class="icon-tile"><svg class="icon"><use href="#i-wifi" /></svg></span><span><b class="list-row-title">Internet · Skerrylink</b><span class="list-row-meta">Mon, Dec 14 · autopay</span></span><span class="amount">$64.00</span></li>
+              <li class="list-row gaze"><span class="icon-tile"><svg class="icon"><use href="#i-baby" /></svg></span><span><b class="list-row-title">Daycare · Tumbleberry</b><span class="list-row-meta">Tue, Dec 15 · split with Marco</span></span><span class="amount">$980.00</span></li>
+              <li class="list-row gaze"><span class="icon-tile"><svg class="icon"><use href="#i-home" /></svg></span><span><b class="list-row-title">Mortgage</b><span class="list-row-meta">Paid Dec 1 · autopay</span></span><span class="amount amount-pending">$3,200.00</span></li>
+            </ul>
+          </section>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <aside class="side" data-view="overview">
+        <div class="scene reveal">
+          <section class="window window-side" aria-labelledby="kids-title">
+            <header class="window-bar" style="margin-bottom: 18px"><h2 class="window-title" id="kids-title" style="font-size: var(--type-h2-size)">Kids' savings</h2><span class="badge badge-soft" data-tone="success">On track</span></header>
+            <ul class="goals">
+              <li class="card gaze goal"><div class="goal-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 72"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg><span class="amount">72%</span></div><div><b>Lucas · new bike</b><span class="muted">$216 of $300 · $12 a week</span></div></li>
+              <li class="card gaze goal"><div class="goal-ring"><svg class="ring" viewBox="0 0 120 120" style="--value: 45"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" style="stroke: var(--chart-4)" /></svg><span class="amount">45%</span></div><div><b>Emma · summer camp</b><span class="muted">$540 of $1,200 · June</span></div></li>
+            </ul>
+            <button class="btn btn-glass btn-block" type="button" data-toast="$20 allowance sent to Lucas and Emma"><svg class="icon"><use href="#i-plus" /></svg>Send allowance</button>
+          </section>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+        <div class="scene reveal">
+          <section class="window window-side" aria-labelledby="fam-title">
+            <h2 class="window-title" id="fam-title" style="font-size: var(--type-h3-size); margin-bottom: 14px">Who paid what</h2>
+            <div class="family"><span class="avatar">AN</span><span class="avatar">MA</span></div>
+            <div class="owe">
+              <p>Marco owes Ana <span class="amount">$86.40</span> for shared groceries.</p>
+              <div class="row"><span class="muted" style="font-size: 14px">Ana paid 58% this month</span><button class="btn btn-secondary btn-sm" type="button" data-toast="Settled: Marco paid Ana $86.40">Settle up</button></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <div class="main-col" data-view="kit" hidden style="grid-column: 2 / -1">
+        <div class="window-wrap scene">
+          <section class="window" data-tilt aria-labelledby="kit-title">
+            <header class="window-bar"><div><p class="label">Spatial Polar · UI kit</p><h1 class="window-title" id="kit-title">Every component, over the fjord</h1></div><span class="badge badge-outline" data-mode-label>Light</span></header>
+            <div class="kit-grid">
+              <article class="card" style="grid-column: 1 / -1"><h3 class="card-title">Tokens in this mode</h3><div class="swatches" data-tokens></div></article>
+              <article class="card"><h3 class="card-title">Type</h3><span class="type-figure">$1,580.40</span><span class="type-h2">Household</span><span class="type-body">You and Marco spent $312 on groceries this week.</span><span class="type-label">Utilities</span><span class="type-mono" translate="no">REF HEMMLY-2026-12 · 14:02</span></article>
+              <article class="card"><h3 class="card-title">Buttons</h3><div class="kit-row"><button class="btn btn-primary" type="button">Pay bills</button><button class="btn btn-secondary" type="button">Settle up</button></div><div class="kit-row"><button class="btn btn-glass" type="button">Split a bill</button><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-icon btn-glass" type="button" aria-label="More"><svg class="icon"><use href="#i-more" /></svg></button></div><div class="kit-row"><button class="btn btn-primary btn-sm" type="button" disabled>Disabled</button><a class="link" href="#kit">Calendar view</a></div></article>
+              <article class="card"><h3 class="card-title">Inputs</h3><label class="field"><span class="field-label">Amount</span><input class="input" value="$84.20" /><span class="field-hint">Split equally unless you change it.</span></label><label class="field"><span class="field-label">Monthly budget</span><input class="input" value="$80" aria-invalid="true" /><span class="field-error">A household budget starts at $500.</span></label><label class="field"><span class="field-label">Paid by</span><span class="select"><select class="input" translate="no"><option>Ana</option><option>Marco</option></select></span></label></article>
+              <article class="card"><h3 class="card-title">Selection</h3><div class="segmented" role="tablist" aria-label="Split" style="--count: 3; --index: 0" data-segmented><button class="segment" role="tab" aria-selected="true">50/50</button><button class="segment" role="tab" aria-selected="false">By income</button><button class="segment" role="tab" aria-selected="false">Custom</button></div><div class="kit-row" data-chips><button class="chip" type="button" aria-pressed="true">Groceries</button><button class="chip" type="button" aria-pressed="false">Kids</button><button class="chip" type="button" aria-pressed="false">Home</button></div><label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Remind me 2 days before a bill</label><div class="ornament" style="justify-self: start"><button class="ornament-item" type="button" aria-pressed="true" aria-label="Home"><svg class="icon"><use href="#i-home" /></svg></button><button class="ornament-item" type="button" aria-label="Bills"><svg class="icon"><use href="#i-receipt" /></svg></button><button class="ornament-item" type="button" aria-label="Savings"><svg class="icon"><use href="#i-piggy" /></svg></button></div></article>
+              <article class="card"><h3 class="card-title">Status</h3><div class="kit-row"><span class="badge badge-soft">Shared</span><span class="badge badge-soft" data-tone="active">Autopay</span><span class="badge badge-soft" data-tone="success">Paid</span><span class="badge badge-soft" data-tone="warning">Nearly spent</span><span class="badge badge-solid" data-tone="accent">Due tomorrow</span></div><div class="progress" style="--value: 72%"><span class="progress-fill"></span></div><div class="kit-row" style="gap: 20px"><svg class="ring" viewBox="0 0 120 120" style="--value: 72; width: 72px; height: 72px"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg><div style="display: grid; gap: 8px; flex: 1"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 50%; height: 14px"></span></div></div></article>
+              <article class="card"><h3 class="card-title">Alerts &amp; overlays</h3><div class="alert" data-tone="accent"><span class="alert-icon"><svg class="icon"><use href="#i-zap" /></svg></span><div class="alert-body"><b>Electricity due tomorrow</b><span>$142.60 · autopay is off</span></div></div><div class="alert" data-tone="success"><span class="alert-icon"><svg class="icon"><use href="#i-check" /></svg></span><div class="alert-body"><b>Mortgage paid</b><span>$3,200.00 on Dec 1</span></div></div><div class="kit-row"><button class="btn btn-secondary" type="button" data-open="pay">Open window</button><button class="btn btn-glass" type="button" data-toast="Budget saved">Show toast</button></div></article>
+            </div>
+          </section>
+          <span class="window-grabber" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="ornament bottom-ornament" aria-label="Sections">
+      <a class="ornament-item" href="#overview" data-nav="overview" aria-label="Household"><svg class="icon"><use href="#i-home" /></svg></a>
+      <a class="ornament-item" href="#overview" aria-label="Bills"><svg class="icon"><use href="#i-receipt" /></svg></a>
+      <a class="ornament-item" href="#overview" aria-label="Savings"><svg class="icon"><use href="#i-piggy" /></svg></a>
+      <a class="ornament-item" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+      <button class="ornament-item" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+      <button class="ornament-item lang-toggle" type="button" data-lang-toggle>ES</button>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-pay" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="pay-title" novalidate>
+        <div class="dialog-head"><div><p class="label">From joint account ·· 2207</p><h2 id="pay-title">Pay bills</h2></div><button class="btn btn-icon btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button></div>
+        <div class="dialog-form">
+          <ul class="list" data-paylist>
+            <li class="list-row"><label class="switch"><input type="checkbox" role="switch" checked data-amount="142.60" /><span class="switch-track"></span>Electricity</label><span></span><span class="amount">$142.60</span></li>
+            <li class="list-row"><label class="switch"><input type="checkbox" role="switch" checked data-amount="64" /><span class="switch-track"></span>Internet</label><span></span><span class="amount">$64.00</span></li>
+            <li class="list-row"><label class="switch"><input type="checkbox" role="switch" data-amount="980" /><span class="switch-track"></span>Daycare</label><span></span><span class="amount">$980.00</span></li>
+          </ul>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit" data-pay-label>Pay $206.60</button></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Hemmly · Spatial Polar demo': 'Hemmly · demo de Spatial Polar',
+          Sections: 'Secciones',
+          Household: 'Hogar',
+          Bills: 'Facturas',
+          Savings: 'Ahorro',
+          Family: 'Familia',
+          'UI kit': 'Kit de UI',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Ana & Marco · December budget': 'Ana y Marco · presupuesto de diciembre',
+          Period: 'Periodo',
+          Month: 'Mes',
+          Quarter: 'Trimestre',
+          Year: 'Año',
+          'More options': 'Más opciones',
+          'Spending against the even pace': 'Gasto frente al ritmo uniforme',
+          Oct: 'oct',
+          Nov: 'nov',
+          Dec: 'dic',
+          Shared: 'Compartido',
+          Groceries: 'Supermercado',
+          Due: 'Vence',
+          Utilities: 'Servicios',
+          '2 kids': '2 niños',
+          Kids: 'Niños',
+          Fixed: 'Fijo',
+          Home: 'Vivienda',
+          'mortgage paid': 'hipoteca pagada',
+          'Household actions': 'Acciones del hogar',
+          'Split a bill': 'Dividir una cuenta',
+          'Split $84.20 dinner 50/50 with Marco': 'Cena de $84.20 dividida 50/50 con Marco',
+          'Add expense': 'Añadir gasto',
+          'Expense added: $36.80 pharmacy': 'Gasto añadido: $36.80 en farmacia',
+          'Pay bills': 'Pagar facturas',
+          'Calendar view': 'Vista de calendario',
+          'Electricity is due tomorrow': 'La luz vence mañana',
+          '$142.60 to Brattvik Power · autopay is off': '$142.60 a Brattvik Power · pago automático desactivado',
+          'Internet · Skerrylink': 'Internet · Skerrylink',
+          'Mon, Dec 14 · autopay': 'lun 14 dic · pago automático',
+          'Daycare · Tumbleberry': 'Guardería · Tumbleberry',
+          'Tue, Dec 15 · split with Marco': 'mar 15 dic · dividido con Marco',
+          Mortgage: 'Hipoteca',
+          'Paid Dec 1 · autopay': 'Pagado el 1 dic · pago automático',
+          "Kids' savings": 'Ahorro de los niños',
+          'On track': 'Al día',
+          'Lucas · new bike': 'Lucas · bici nueva',
+          '$216 of $300 · $12 a week': '$216 de $300 · $12 por semana',
+          'Emma · summer camp': 'Emma · campamento de verano',
+          '$540 of $1,200 · June': '$540 de $1,200 · junio',
+          'Send allowance': 'Enviar mesada',
+          '$20 allowance sent to Lucas and Emma': 'Mesada de $20 enviada a Lucas y Emma',
+          'Who paid what': 'Quién pagó qué',
+          'Marco owes Ana': 'Marco le debe a Ana',
+          'for shared groceries.': 'por el supermercado compartido.',
+          'Ana paid 58% this month': 'Ana pagó el 58% este mes',
+          'Settle up': 'Saldar cuentas',
+          'Settled: Marco paid Ana $86.40': 'Saldado: Marco le pagó $86.40 a Ana',
+          'Spatial Polar · UI kit': 'Spatial Polar · Kit de UI',
+          'Every component, over the fjord': 'Cada componente, sobre el fiordo',
+          Light: 'Claro',
+          Dark: 'Oscuro',
+          'Tokens in this mode': 'Tokens en este modo',
+          Type: 'Tipo',
+          'You and Marco spent $312 on groceries this week.': 'Marco y tú gastaron $312 en el supermercado esta semana.',
+          Buttons: 'Botones',
+          Cancel: 'Cancelar',
+          More: 'Más',
+          Disabled: 'Desactivado',
+          Inputs: 'Campos',
+          Amount: 'Monto',
+          'Split equally unless you change it.': 'Se divide en partes iguales salvo que lo cambies.',
+          'Monthly budget': 'Presupuesto mensual',
+          'A household budget starts at $500.': 'Un presupuesto del hogar empieza en $500.',
+          'Paid by': 'Pagado por',
+          Selection: 'Selección',
+          Split: 'División',
+          'By income': 'Por ingresos',
+          Custom: 'Personalizado',
+          'Remind me 2 days before a bill': 'Recuérdame 2 días antes de cada factura',
+          Status: 'Estado',
+          Autopay: 'Pago automático',
+          Paid: 'Pagado',
+          'Nearly spent': 'Casi agotado',
+          'Due tomorrow': 'Vence mañana',
+          'Alerts & overlays': 'Alertas y superposiciones',
+          'Electricity due tomorrow': 'La luz vence mañana',
+          '$142.60 · autopay is off': '$142.60 · pago automático desactivado',
+          'Mortgage paid': 'Hipoteca pagada',
+          '$3,200.00 on Dec 1': '$3,200.00 el 1 dic',
+          'Open window': 'Abrir ventana',
+          'Show toast': 'Mostrar aviso',
+          'Budget saved': 'Presupuesto guardado',
+          'From joint account ·· 2207': 'Desde la cuenta conjunta ·· 2207',
+          Close: 'Cerrar',
+          Electricity: 'Luz',
+          Internet: 'Internet',
+          Daycare: 'Guardería',
+        };
+        const ES_PATTERNS = [
+          [/^Q([1-4])$/, 'T$1'],
+          [/^Q([1-4]): (.+)$/, 'T$1: $2'],
+          [/^left of (.+) this month · (\d+) days to go$/, 'libres de $1 este mes · quedan $2 días'],
+          [/^left of (.+) this quarter$/, 'libres de $1 este trimestre'],
+          [/^left of (.+) this year$/, 'libres de $1 este año'],
+          [/^of (\$[\d,.]+)$/, 'de $1'],
+          [/^Oct: (.+)$/, 'oct: $1'],
+          [/^Nov: (.+)$/, 'nov: $1'],
+          [/^Dec: (.+)$/, 'dic: $1'],
+          [/^Pay (\$[\d,.]+)$/, 'Pagar $1'],
+          [/^(\$[\d,.]+) paid from the joint account$/, '$1 pagados desde la cuenta conjunta'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const usd = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) toast(t.dataset.toast); });
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => { el.style.setProperty('--reveal-index', String(i % 6)); io.observe(el); });
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        document.addEventListener('pointermove', (e) => {
+          const t = e.target.closest('.gaze');
+          if (!t) return;
+          const r = t.getBoundingClientRect();
+          t.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          t.style.setProperty('--my', `${e.clientY - r.top}px`);
+        });
+        if (!reduce && matchMedia('(pointer: fine)').matches) {
+          document.addEventListener('pointermove', (e) => {
+            const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
+            $$('[data-tilt]').forEach((w) => { w.style.setProperty('--tilt-y', `${(x * 4).toFixed(2)}deg`); w.style.setProperty('--tilt-x', `${(-y * 3).toFixed(2)}deg`); });
+          });
+        }
+
+        /* Daily spend vs the even pace of the budget */
+        const periods = [
+          { days: ['1', '3', '5', '7', '9', '11'], values: [420, 610, 380, 940, 530, 1120], pace: 520, left: [1580.4, '$8,000 this month · 20 days to go', 80] },
+          { days: ['Oct', 'Nov', 'Dec'], values: [7420, 7980, 6419], pace: 8000, left: [4180.6, '$24,000 this quarter', 83] },
+          { days: ['Q1', 'Q2', 'Q3', 'Q4'], values: [22100, 23400, 22850, 19820], pace: 24000, left: [7830.0, '$96,000 this year', 92] },
+        ];
+        function drawSpend(i) {
+          const p = periods[i];
+          const W = 900, H = 200, top = 10, bottom = 28;
+          const max = Math.max(...p.values, p.pace) * 1.15;
+          const slot = W / p.values.length, bw = Math.min(56, slot * 0.46);
+          const y = (v) => top + (1 - v / max) * (H - top - bottom);
+          let svg = '';
+          for (let g = 0; g <= 2; g += 1) svg += `<line class="chart-grid" x1="0" x2="${W}" y1="${top + g * ((H - top - bottom) / 2)}" y2="${top + g * ((H - top - bottom) / 2)}" />`;
+          p.values.forEach((v, j) => {
+            const x = slot * j + (slot - bw) / 2;
+            svg += `<rect class="${j === p.values.length - 1 ? 'chart-today' : 'chart-bar'}" x="${x}" y="${y(v)}" width="${bw}" height="${H - bottom - y(v)}" rx="${Math.min(14, bw / 2)}"><title>${p.days[j]}: ${usd(v)}</title></rect><text class="chart-axis" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${p.days[j]}</text>`;
+          });
+          svg += `<line x1="0" x2="${W}" y1="${y(p.pace)}" y2="${y(p.pace)}" stroke="var(--muted-foreground)" stroke-dasharray="4 6" />`;
+          $('#spend-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending against the even pace">${svg}</svg>`;
+          const [left, note, pct] = p.left;
+          const [whole, cents] = usd(left).split('.');
+          $('[data-left]').innerHTML = `${whole}<span class="amount-minor">.${cents}</span>`;
+          $('[data-left-note]').textContent = `left of ${note}`;
+          $('[data-bar]').style.setProperty('--value', `${pct}%`);
+        }
+        drawSpend(0);
+        $$('[data-segmented]').forEach((g) => g.addEventListener('click', (e) => {
+          const seg = e.target.closest('.segment');
+          if (!seg) return;
+          const items = $$('.segment', g);
+          items.forEach((s) => s.setAttribute('aria-selected', String(s === seg)));
+          g.style.setProperty('--index', String(items.indexOf(seg)));
+          if (seg.dataset.period) drawSpend(Number(seg.dataset.period));
+        }));
+        $$('[data-chips]').forEach((g) => g.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); }));
+
+        /* Pay bills window */
+        let last = null;
+        const total = () => $$('[data-paylist] input:checked').reduce((s, i) => s + Number(i.dataset.amount), 0);
+        const update = () => ($('[data-pay-label]').textContent = `Pay ${usd(total())}`);
+        $('[data-paylist]').addEventListener('change', update);
+        const open = (id) => { const o = $(`#dialog-${id}`); last = document.activeElement; o.hidden = false; requestAnimationFrame(() => o.classList.add('is-open')); setTimeout(() => $('input', o)?.focus(), 60); };
+        const close = (o) => { o.classList.remove('is-open'); setTimeout(() => { o.hidden = true; last?.focus(); }, 400); };
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => { const o = $('.dialog-overlay.is-open'); if (e.key === 'Escape' && o) close(o); });
+        $('#dialog-pay form').addEventListener('submit', (e) => { e.preventDefault(); const t = total(); if (!t) return; close($('#dialog-pay')); toast(`${usd(t)} paid from the joint account`); });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'structure', 'structure-foreground', 'active', 'ring', 'glass', 'platter', 'gaze-light', 'env-sky', 'env-horizon', 'env-ground', 'success', 'warning', 'destructive', 'chart-1', 'chart-2', 'chart-4', 'chart-5'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+        showView();
+      })();
+    </script>
+  </body>
+</html>

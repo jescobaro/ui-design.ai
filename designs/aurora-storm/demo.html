@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Squallmark · Aurora Storm demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Figtree:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      .icon-sun,
+      .dark .icon-moon {
+        display: none;
+      }
+      .dark .icon-sun {
+        display: block;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .mono {
+        font-family: var(--font-mono);
+      }
+      .label {
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: var(--type-label-size);
+        font-weight: var(--type-label-weight);
+        letter-spacing: var(--type-label-tracking);
+        text-transform: uppercase;
+      }
+      .lang-toggle {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+      }
+      /* On the storm canvas only foreground passes, so secondary text uses it too. */
+      .on-canvas {
+        --muted-foreground: var(--foreground);
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        gap: 20px;
+        min-height: 100vh;
+        padding: 16px 20px 20px 16px;
+      }
+      .sidebar {
+        position: sticky;
+        top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        height: calc(100vh - 32px);
+        padding: 20px 12px 14px;
+        border-radius: var(--radius-xl);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-md);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-md);
+        background: var(--structure-foreground);
+        color: var(--structure);
+      }
+      .nav-group {
+        display: grid;
+        gap: 2px;
+      }
+      .nav-title {
+        padding: 0 14px 6px;
+      }
+      .sidebar-foot {
+        display: grid;
+        gap: 10px;
+        margin-top: auto;
+      }
+      .market {
+        display: grid;
+        gap: 6px;
+        padding: 12px 14px;
+        border: 1px solid var(--glass-edge);
+        border-radius: var(--radius-lg);
+        background: var(--glass);
+      }
+      .market-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .open-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+
+      .main {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 64px;
+      }
+      .topbar h1 {
+        font-size: var(--type-h2-size);
+        line-height: var(--type-h2-leading);
+        letter-spacing: var(--type-h2-tracking);
+      }
+      .topbar p {
+        margin-top: 4px;
+        font-size: 13px;
+      }
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .search {
+        position: relative;
+        width: 260px;
+      }
+      .search .icon {
+        position: absolute;
+        top: 50%;
+        left: 15px;
+        width: 17px;
+        height: 17px;
+        color: var(--muted-foreground);
+        transform: translateY(-50%);
+        pointer-events: none;
+      }
+      .search .input {
+        height: 42px;
+        padding-left: 42px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+      }
+      .search kbd {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        padding: 1px 7px;
+        border: 1px solid var(--input);
+        border-radius: 6px;
+        color: var(--muted-foreground);
+        font: 500 11px var(--font-mono);
+        transform: translateY(-50%);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .span-4 {
+        grid-column: span 4;
+      }
+      .span-6 {
+        grid-column: span 6;
+      }
+      .span-8 {
+        grid-column: span 8;
+      }
+      .span-12 {
+        grid-column: span 12;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      /* Portfolio on the canvas */
+      .portfolio {
+        display: grid;
+        align-content: start;
+        gap: 14px;
+        padding: 8px 4px 0;
+      }
+      .portfolio-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .portfolio-value {
+        font-size: var(--type-figure-size);
+        line-height: var(--type-figure-leading);
+        letter-spacing: var(--type-figure-tracking);
+      }
+      .portfolio-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+        font-size: 14px;
+      }
+      .change {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 32px;
+        padding: 0 14px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+      }
+      .pf-chart text {
+        fill: var(--foreground);
+      }
+      .chart-marker {
+        fill: var(--chart-5);
+        stroke: var(--structure);
+        stroke-width: 3;
+      }
+      .chart-tag rect {
+        fill: var(--structure);
+      }
+      .chart-tag text {
+        fill: var(--structure-foreground);
+        font-family: var(--font-mono);
+        font-size: 11px;
+      }
+
+      /* Order ticket */
+      .ticket {
+        display: grid;
+        align-content: start;
+        gap: 16px;
+      }
+      .ticker {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .ticker small {
+        color: var(--muted-foreground);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+      .live {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 14px;
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .live .signal-dot {
+        top: 50%;
+        right: auto;
+        left: 0;
+        margin-top: -4px;
+      }
+      .quote {
+        display: grid;
+        justify-items: end;
+        gap: 2px;
+      }
+      .quote .amount {
+        font-size: 22px;
+      }
+      .ticket .tabs {
+        display: flex;
+      }
+      .ticket .tab {
+        flex: 1;
+      }
+      .two-up {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .summary {
+        display: grid;
+        gap: 8px;
+        padding: 14px 16px;
+        border: 1px solid var(--glass-edge);
+        border-radius: var(--radius-md);
+        background: var(--glass);
+      }
+      .summary div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .summary dt {
+        color: var(--muted-foreground);
+      }
+
+      /* Positions */
+      .sym {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .sym-badge {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-sm);
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        font: 500 11px var(--font-mono);
+      }
+      .sym b {
+        display: block;
+        font-family: var(--font-mono);
+        font-weight: 500;
+      }
+      .sym div span {
+        display: block;
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .table tbody tr:hover .sym div span {
+        color: inherit;
+      }
+      .table .amount {
+        font-size: 14px;
+      }
+
+      /* Allocation */
+      .donut-wrap {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 22px;
+      }
+      .donut {
+        position: relative;
+        width: 148px;
+        height: 148px;
+      }
+      .donut svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      .donut circle {
+        fill: none;
+        stroke-width: 14;
+      }
+      .donut-center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+      }
+      .donut-center .amount {
+        font-size: 18px;
+      }
+      .legend {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+      }
+      .legend li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .legend i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+      }
+
+      /* Watchlist and activity */
+      .watch-row {
+        grid-template-columns: 60px minmax(0, 1fr) auto;
+      }
+      .watch-row b {
+        font-family: var(--font-mono);
+        font-weight: 500;
+      }
+      .spark {
+        width: 100%;
+        height: 28px;
+      }
+      .spark polyline {
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .quote-sm {
+        display: grid;
+        justify-items: end;
+        font-size: 13px;
+      }
+      .log {
+        display: grid;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+      }
+      .log li {
+        display: grid;
+        grid-template-columns: 70px 72px 1fr;
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .log li:last-child {
+        border-bottom: 0;
+      }
+
+      .tabbar {
+        display: none;
+      }
+
+      /* UI kit */
+      .kit-head {
+        display: grid;
+        gap: 8px;
+        max-width: 70ch;
+        padding: 4px 0;
+      }
+      .kit-head h1 {
+        font-size: var(--type-h1-size);
+      }
+      .ratio {
+        display: flex;
+        min-height: 150px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      .ratio > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 0;
+        padding: 16px 18px;
+      }
+      .ratio b {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+      .ratio small {
+        display: block;
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tokens {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .token {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .token i {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+      .token b {
+        display: block;
+        font-size: 13px;
+      }
+      .token span {
+        display: block;
+        overflow: hidden;
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .kit-body {
+        display: grid;
+        gap: 18px;
+      }
+      .kit-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .type-sample {
+        display: grid;
+        gap: 4px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .type-sample:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+
+      /* Dialog content */
+      .dialog-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .dialog-head h2 {
+        margin-top: 4px;
+        font-size: var(--type-h2-size);
+        line-height: var(--type-h2-leading);
+        letter-spacing: var(--type-h2-tracking);
+      }
+      .dialog-form {
+        display: grid;
+        gap: 18px;
+      }
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      @media (max-width: 1180px) {
+        .grid > .span-8,
+        .grid > .span-4 {
+          grid-column: span 12;
+        }
+        .grid > .span-4.third {
+          grid-column: span 6;
+        }
+      }
+      @media (max-width: 1080px) {
+        .app {
+          grid-template-columns: 80px minmax(0, 1fr);
+        }
+        .sidebar {
+          align-items: center;
+          padding-inline: 10px;
+        }
+        .brand span,
+        .nav-title,
+        .nav-link span,
+        .market {
+          display: none;
+        }
+        .brand {
+          padding: 0;
+        }
+        .nav-link {
+          position: relative;
+          justify-content: center;
+          width: 50px;
+          padding: 0;
+        }
+        .nav-link[aria-current="page"]::after {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+        }
+        .grid > * {
+          grid-column: span 12 !important;
+        }
+      }
+      @media (max-width: 720px) {
+        .app {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 12px 16px 100px;
+        }
+        .ratio {
+          flex-direction: column;
+        }
+        .ratio > div {
+          flex: none !important;
+          min-height: 88px;
+        }
+        .sidebar,
+        .search,
+        .hide-sm {
+          display: none;
+        }
+        .portfolio-value {
+          font-size: 34px;
+        }
+        .pf-chart .chart-axis {
+          display: none;
+        }
+        .card {
+          padding: 18px 16px;
+        }
+        .alert {
+          flex-wrap: wrap;
+        }
+        .alert .btn {
+          width: 100%;
+        }
+        .donut-wrap {
+          grid-template-columns: 1fr;
+          justify-items: center;
+        }
+        .legend {
+          width: 100%;
+        }
+        .tabbar {
+          position: fixed;
+          right: 16px;
+          bottom: 16px;
+          left: 16px;
+          z-index: 30;
+          display: flex;
+          align-items: center;
+          justify-content: space-around;
+          height: 62px;
+          padding: 0 8px;
+          border-radius: var(--radius-xl);
+          box-shadow: var(--shadow-lg);
+        }
+        .tabbar a {
+          display: grid;
+          place-items: center;
+          width: 46px;
+          height: 46px;
+          border-radius: var(--radius-md);
+          color: var(--muted-foreground);
+        }
+        .tabbar a[aria-current="page"] {
+          background: color-mix(in oklab, var(--structure-foreground) 12%, var(--structure));
+          color: var(--structure-foreground);
+        }
+        .dialog {
+          padding: 26px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" /><path d="m13 12-3 5h4l-3 5" /></symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></symbol>
+      <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13" /></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8M16 13H8M16 17H8" /></symbol>
+      <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" /></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+    </svg>
+
+    <div class="bleed" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <div class="app">
+      <aside class="sidebar surface-structure" aria-label="Main navigation">
+        <div class="brand" translate="no">
+          <span class="brand-mark"><svg class="icon"><use href="#i-bolt" /></svg></span>
+          <span>Squallmark</span>
+        </div>
+        <nav class="nav nav-vertical nav-group">
+          <p class="nav-title label">Invest</p>
+          <a class="nav-link" href="#overview" data-nav="overview"><svg class="icon"><use href="#i-pie" /></svg><span>Portfolio</span></a>
+          <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-line" /></svg><span>Markets</span></a>
+          <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-list" /></svg><span>Orders</span></a>
+          <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-eye" /></svg><span>Watchlists</span></a>
+          <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-file" /></svg><span>Research</span></a>
+          <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-transfer" /></svg><span>Transfers</span></a>
+        </nav>
+        <nav class="nav nav-vertical nav-group">
+          <p class="nav-title label">Design system</p>
+          <a class="nav-link" href="#kit" data-nav="kit"><svg class="icon"><use href="#i-palette" /></svg><span>UI kit</span></a>
+          <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-sliders" /></svg><span>Settings</span></a>
+        </nav>
+        <div class="sidebar-foot">
+          <div class="market">
+            <div class="market-row"><span class="label">NYSE</span><span class="mono"><span class="open-dot"></span>Open</span></div>
+            <div class="market-row"><span class="muted">Closes in</span><span class="mono">1h 27m</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar on-canvas">
+          <div>
+            <h1>Portfolio</h1>
+            <p class="mono">Individual ·· 3390 · <span data-clock>14:32:08</span> CET</p>
+          </div>
+          <div class="topbar-actions">
+            <label class="search">
+              <svg class="icon"><use href="#i-search" /></svg>
+              <input class="input" type="search" placeholder="Symbol or company" aria-label="Search symbols" />
+              <kbd>/</kbd>
+            </label>
+            <button class="btn btn-icon btn-ghost" type="button" aria-label="Notifications, 1 alert triggered" data-toast="TSLA crossed above $412.00">
+              <svg class="icon"><use href="#i-bell" /></svg>
+            </button>
+            <button class="btn btn-icon btn-ghost lang-toggle" type="button" data-lang-toggle>ES</button>
+            <button class="btn btn-icon btn-ghost" type="button" data-theme-toggle aria-label="Toggle dark mode">
+              <svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg>
+            </button>
+            <span class="avatar">DK</span>
+          </div>
+        </header>
+
+        <main>
+          <!-- App view -->
+          <div class="grid" data-view="overview">
+            <section class="portfolio on-canvas span-8 reveal" aria-labelledby="pf-label">
+              <div class="portfolio-head">
+                <div class="stat">
+                  <span class="stat-label" id="pf-label">Portfolio value · USD</span>
+                  <span class="amount portfolio-value" data-pf-value>$1,284,507<span class="amount-minor">.33</span></span>
+                </div>
+                <div class="tabs" role="tablist" aria-label="Chart range">
+                  <button class="tab" role="tab" aria-selected="true" data-range="1D">1D</button>
+                  <button class="tab" role="tab" aria-selected="false" data-range="1W">1W</button>
+                  <button class="tab" role="tab" aria-selected="false" data-range="1M">1M</button>
+                  <button class="tab" role="tab" aria-selected="false" data-range="1Y">1Y</button>
+                  <button class="tab" role="tab" aria-selected="false" data-range="ALL">ALL</button>
+                </div>
+              </div>
+              <div class="portfolio-meta">
+                <span class="change surface-structure"><span class="amount amount-up" data-pf-change>▲ +$12,384.20</span><span class="amount amount-up">+0.97%</span><span class="muted">today</span></span>
+                <span class="mono">Cash $48,120.66</span>
+                <span class="mono">Margin 0.00</span>
+              </div>
+              <div class="pf-chart" id="pf-chart"></div>
+            </section>
+
+            <section class="card card-structure ticket span-4 reveal" aria-labelledby="ticket-title">
+              <div class="row">
+                <div>
+                  <span class="live"><span class="signal-dot" data-live-dot></span>Order ticket · live</span>
+                  <h2 class="ticker" id="ticket-title">NVDA <small>NVIDIA Corp</small></h2>
+                </div>
+                <div class="quote">
+                  <span class="amount" data-last>$141.87</span>
+                  <span class="amount amount-up" style="font-size: 13px">▲ +2.34%</span>
+                </div>
+              </div>
+              <div class="tabs" role="tablist" aria-label="Side" data-tabs data-side>
+                <button class="tab" role="tab" aria-selected="true" data-side-value="Buy">Buy</button>
+                <button class="tab" role="tab" aria-selected="false" data-side-value="Sell">Sell</button>
+              </div>
+              <label class="field"><span class="field-label">Order type</span><span class="select"><select class="input" data-type><option value="Limit">Limit</option><option value="Market">Market</option><option value="Stop">Stop</option></select></span></label>
+              <div class="two-up">
+                <label class="field"><span class="field-label">Quantity</span><input class="input input-figure" data-qty inputmode="numeric" value="50" /></label>
+                <label class="field"><span class="field-label">Limit price</span><span class="input-group"><span class="input-prefix">$</span><input class="input input-figure" data-limit inputmode="decimal" value="141.87" /></span></label>
+              </div>
+              <dl class="summary">
+                <div><dt>Est. cost</dt><dd class="amount" data-cost>$7,093.50</dd></div>
+                <div><dt>Fees</dt><dd class="amount">$1.00</dd></div>
+                <div><dt>Buying power</dt><dd class="amount">$48,120.66</dd></div>
+              </dl>
+              <button class="btn btn-primary btn-block" type="button" data-open="order">Review order</button>
+            </section>
+
+            <section class="card span-8 reveal" aria-labelledby="pos-title">
+              <header class="card-header">
+                <div>
+                  <span class="stat-label">6 holdings</span>
+                  <h2 class="card-title" id="pos-title">Positions</h2>
+                </div>
+                <div class="kit-row">
+                  <span class="badge badge-soft" data-tone="success">▲ 4</span>
+                  <span class="badge badge-soft" data-tone="destructive">▼ 2</span>
+                </div>
+              </header>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Symbol</th>
+                      <th class="num hide-sm">Qty</th>
+                      <th class="num hide-sm">Avg cost</th>
+                      <th class="num">Last</th>
+                      <th class="num hide-sm">Value</th>
+                      <th class="num">Day P&amp;L</th>
+                      <th class="num hide-sm">Return</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><div class="sym"><span class="sym-badge">NV</span><div><b>NVDA</b><span>NVIDIA</span></div></div></td>
+                      <td class="num hide-sm"><span class="amount">420</span></td>
+                      <td class="num hide-sm"><span class="amount">88.40</span></td>
+                      <td class="num"><span class="amount" data-last-cell>141.87</span></td>
+                      <td class="num hide-sm"><span class="amount">59,585.40</span></td>
+                      <td class="num"><span class="amount amount-up">▲ +1,362.40</span></td>
+                      <td class="num hide-sm"><span class="amount amount-up">+60.49%</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="sym"><span class="sym-badge">AA</span><div><b>AAPL</b><span>Apple</span></div></div></td>
+                      <td class="num hide-sm"><span class="amount">310</span></td>
+                      <td class="num hide-sm"><span class="amount">171.25</span></td>
+                      <td class="num"><span class="amount">228.41</span></td>
+                      <td class="num hide-sm"><span class="amount">70,807.10</span></td>
+                      <td class="num"><span class="amount amount-up">▲ +429.30</span></td>
+                      <td class="num hide-sm"><span class="amount amount-up">+33.38%</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="sym"><span class="sym-badge">MS</span><div><b>MSFT</b><span>Microsoft</span></div></div></td>
+                      <td class="num hide-sm"><span class="amount">160</span></td>
+                      <td class="num hide-sm"><span class="amount">318.90</span></td>
+                      <td class="num"><span class="amount">446.20</span></td>
+                      <td class="num hide-sm"><span class="amount">71,392.00</span></td>
+                      <td class="num"><span class="amount amount-down">▼ −272.30</span></td>
+                      <td class="num hide-sm"><span class="amount amount-up">+39.92%</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="sym"><span class="sym-badge">AS</span><div><b>ASML</b><span>ASML Holding</span></div></div></td>
+                      <td class="num hide-sm"><span class="amount">48</span></td>
+                      <td class="num hide-sm"><span class="amount">702.10</span></td>
+                      <td class="num"><span class="amount">689.55</span></td>
+                      <td class="num hide-sm"><span class="amount">33,098.40</span></td>
+                      <td class="num"><span class="amount amount-down">▼ −374.90</span></td>
+                      <td class="num hide-sm"><span class="amount amount-down">−1.79%</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="sym"><span class="sym-badge">VW</span><div><b>VWCE</b><span>FTSE All-World</span></div></div></td>
+                      <td class="num hide-sm"><span class="amount">1,250</span></td>
+                      <td class="num hide-sm"><span class="amount">98.30</span></td>
+                      <td class="num"><span class="amount">132.48</span></td>
+                      <td class="num hide-sm"><span class="amount">165,600.00</span></td>
+                      <td class="num"><span class="amount amount-up">▲ +692.60</span></td>
+                      <td class="num hide-sm"><span class="amount amount-up">+34.77%</span></td>
+                    </tr>
+                    <tr>
+                      <td><div class="sym"><span class="sym-badge">TS</span><div><b>TSLA</b><span>Tesla</span></div></div></td>
+                      <td class="num hide-sm"><span class="amount">85</span></td>
+                      <td class="num hide-sm"><span class="amount">245.60</span></td>
+                      <td class="num"><span class="amount">412.90</span></td>
+                      <td class="num hide-sm"><span class="amount">35,096.50</span></td>
+                      <td class="num"><span class="amount amount-up">▲ +1,048.70</span></td>
+                      <td class="num hide-sm"><span class="amount amount-up">+68.12%</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card span-4 reveal" aria-labelledby="alloc-title">
+              <header class="card-header">
+                <div>
+                  <span class="stat-label">By asset class</span>
+                  <h2 class="card-title" id="alloc-title">Allocation</h2>
+                </div>
+                <button class="btn btn-sm btn-outline" type="button" data-toast="Rebalancing preview ready">Rebalance</button>
+              </header>
+              <div class="donut-wrap">
+                <div class="donut">
+                  <svg viewBox="0 0 120 120" role="img" aria-label="Allocation donut" data-donut></svg>
+                  <div class="donut-center"><span class="stat-label">Risk</span><span class="amount">Moderate</span></div>
+                </div>
+                <ul class="legend" data-legend></ul>
+              </div>
+            </section>
+
+            <section class="card span-4 third reveal" aria-labelledby="watch-title">
+              <header class="card-header">
+                <h2 class="card-title" id="watch-title">Watchlist</h2>
+                <button class="btn btn-icon btn-sm btn-ghost" type="button" aria-label="Add symbol"><svg class="icon icon-sm"><use href="#i-plus" /></svg></button>
+              </header>
+              <ul class="list" data-watch></ul>
+            </section>
+
+            <section class="card span-4 third reveal" aria-labelledby="log-title">
+              <header class="card-header">
+                <h2 class="card-title" id="log-title">Activity</h2>
+                <span class="label">Today</span>
+              </header>
+              <ul class="log">
+                <li><span class="muted">14:31:02</span><span class="badge badge-soft" data-tone="success">Filled</span><span>BUY 20 AAPL @ 228.41</span></li>
+                <li><span class="muted">13:58:47</span><span class="badge badge-soft" data-tone="warning">Working</span><span>BUY 50 NVDA LMT 139.50</span></li>
+                <li><span class="muted">11:20:15</span><span class="badge badge-soft">Dividend</span><span>MSFT +$132.80</span></li>
+                <li><span class="muted">10:02:33</span><span class="badge badge-soft" data-tone="destructive">Rejected</span><span>SELL 10 ASML · price band</span></li>
+                <li><span class="muted">09:30:00</span><span class="badge badge-outline">Market</span><span>NYSE open</span></li>
+              </ul>
+            </section>
+
+            <section class="card span-4 third reveal" aria-labelledby="alert-title">
+              <header class="card-header">
+                <h2 class="card-title" id="alert-title">Alerts</h2>
+                <span class="label">1 triggered</span>
+              </header>
+              <div class="kit-body">
+                <div class="alert" data-tone="accent" role="status">
+                  <span class="alert-icon"><svg class="icon"><use href="#i-zap" /></svg></span>
+                  <div class="alert-body"><b>TSLA crossed $412.00</b><span class="mono">14:29:51 CET · set Dec 2</span></div>
+                </div>
+                <div class="alert">
+                  <span class="alert-icon"><svg class="icon"><use href="#i-shield" /></svg></span>
+                  <div class="alert-body"><b>NVDA below $130.00</b><span class="mono">Watching · 8.4% away</span></div>
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" data-toast="New alert set: TSLA above $430.00"><svg class="icon"><use href="#i-plus" /></svg>Set new alert</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- UI kit view -->
+          <div class="grid" data-view="kit" hidden>
+            <header class="kit-head on-canvas span-12">
+              <p class="label">Aurora Storm · UI kit</p>
+              <h1>Every component, machined from the files</h1>
+              <p>Rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+            </header>
+
+            <section class="card span-12">
+              <header class="card-header">
+                <h2 class="card-title">60-30-10 in this mode</h2>
+                <span class="badge badge-outline" data-mode-label>Dark</span>
+              </header>
+              <div class="ratio">
+                <div style="flex: 60; background: var(--background); color: var(--foreground)"><b>60%</b><span><strong>Storm Gray</strong><small data-token-value="--background"></small></span></div>
+                <div style="flex: 30; background: var(--structure); color: var(--structure-foreground)"><b>30%</b><span><strong>Matte Black</strong><small data-token-value="--structure"></small></span></div>
+                <div style="flex: 10; background: var(--primary); color: var(--primary-foreground)"><b>10%</b><span><strong>Orange</strong><small data-token-value="--primary"></small></span></div>
+              </div>
+              <div class="tokens" data-tokens></div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Typography</h2><span class="muted">Plus Jakarta Sans · Figtree · DM Mono</span></header>
+              <div class="kit-body">
+                <div class="type-sample"><span class="label">display · 60</span><span class="type-display">Portfolio</span></div>
+                <div class="type-sample"><span class="label">figure · 44 · DM Mono</span><span class="type-figure">$1,284,507.33</span></div>
+                <div class="type-sample"><span class="label">h2 · 26</span><span class="type-h2">Positions</span></div>
+                <div class="type-sample"><span class="label">body · 16</span><span class="type-body">Limit orders rest on the book until they fill or you cancel them.</span></div>
+                <div class="type-sample"><span class="label">label · 12 · mono caps</span><span class="type-label">Market value</span></div>
+                <div class="type-sample"><span class="label">mono · 13</span><span class="type-mono">14:32:08 CET · BUY 50 NVDA LMT 141.87</span></div>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Buttons</h2><span class="muted">One orange control per screen</span></header>
+              <div class="kit-body">
+                <div class="kit-row">
+                  <button class="btn btn-primary" type="button">Review order</button>
+                  <button class="btn btn-secondary" type="button">Set alert</button>
+                  <button class="btn btn-outline" type="button">Rebalance</button>
+                  <button class="btn btn-ghost" type="button">Cancel</button>
+                </div>
+                <div class="kit-row">
+                  <button class="btn btn-primary btn-sm" type="button">Place order</button>
+                  <button class="btn btn-secondary btn-sm" type="button">Export</button>
+                  <button class="btn btn-outline btn-sm" type="button">Filter</button>
+                  <button class="btn btn-icon btn-secondary" type="button" aria-label="Copy"><svg class="icon"><use href="#i-copy" /></svg></button>
+                  <button class="btn btn-icon btn-ghost" type="button" aria-label="More"><svg class="icon"><use href="#i-more" /></svg></button>
+                </div>
+                <div class="kit-row">
+                  <button class="btn btn-primary" type="button" disabled>Review order</button>
+                  <button class="btn btn-secondary" type="button" disabled>Set alert</button>
+                </div>
+                <p class="type-small muted">Links are ink with an orange underline: <a class="link" href="#kit">Order history</a></p>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Inputs</h2><span class="muted">Mono figures in every number field</span></header>
+              <div class="kit-body">
+                <label class="field"><span class="field-label">Symbol</span><input class="input" placeholder="Ticker or company name" /><span class="field-hint">US, EU and UK listings.</span></label>
+                <label class="field"><span class="field-label">Quantity</span><input class="input input-amount" value="12,000" aria-invalid="true" /><span class="field-error">Exceeds buying power by $1,654,323.34.</span></label>
+                <div class="two-up">
+                  <label class="field"><span class="field-label">Time in force</span><span class="select"><select class="input"><option>Day</option><option>GTC</option></select></span></label>
+                  <label class="field"><span class="field-label">Account</span><input class="input input-figure" value="·· 3390" disabled /></label>
+                </div>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Selection</h2><span class="muted">Tabs, chips, switches</span></header>
+              <div class="kit-body">
+                <div class="tabs" role="tablist" aria-label="Example tabs" data-tabs>
+                  <button class="tab" role="tab" aria-selected="false">1D</button>
+                  <button class="tab" role="tab" aria-selected="true">1W</button>
+                  <button class="tab" role="tab" aria-selected="false">1M</button>
+                  <button class="tab" role="tab" aria-selected="false">1Y</button>
+                </div>
+                <div class="kit-row" data-chips>
+                  <button class="chip" type="button" aria-pressed="true">Equities</button>
+                  <button class="chip" type="button" aria-pressed="false">ETFs</button>
+                  <button class="chip" type="button" aria-pressed="false">Bonds</button>
+                  <button class="chip" type="button" aria-pressed="false">Crypto</button>
+                </div>
+                <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Confirm every order in a dialog</label>
+                <label class="switch"><input type="checkbox" role="switch" /><span class="switch-track"></span>Extended-hours trading</label>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Status</h2><span class="muted">Sign and arrow first, color second</span></header>
+              <div class="kit-body">
+                <div class="kit-row">
+                  <span class="badge badge-soft">Dividend</span>
+                  <span class="badge badge-soft" data-tone="success">Filled</span>
+                  <span class="badge badge-soft" data-tone="warning">Working</span>
+                  <span class="badge badge-soft" data-tone="destructive">Rejected</span>
+                  <span class="badge badge-outline">Market</span>
+                </div>
+                <div class="kit-row">
+                  <span class="badge badge-solid">ETF</span>
+                  <span class="badge badge-solid" data-tone="success">Gain</span>
+                  <span class="badge badge-solid" data-tone="warning">Pending</span>
+                  <span class="badge badge-solid" data-tone="accent">Live</span>
+                  <span class="badge badge-solid" data-tone="destructive">Loss</span>
+                </div>
+                <div class="progress" style="--value: 64%"><span class="progress-fill"></span></div>
+                <div class="kit-row" style="gap: 24px">
+                  <svg class="ring" viewBox="0 0 120 120" style="--value: 64; width: 84px; height: 84px"><circle class="ring-track" cx="60" cy="60" r="52" /><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" /></svg>
+                  <div class="stat"><span class="stat-label">Equity exposure</span><span class="stat-value">64.0%</span><span class="stat-delta" data-trend="up">▲ +2.1 pts this month</span></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Alerts</h2><span class="muted">Orange only when it fires</span></header>
+              <div class="kit-body">
+                <div class="alert" data-tone="accent"><span class="alert-icon"><svg class="icon"><use href="#i-zap" /></svg></span><div class="alert-body"><b>TSLA crossed $412.00</b><span class="mono">14:29:51 CET</span></div></div>
+                <div class="alert" data-tone="warning"><span class="alert-icon"><svg class="icon"><use href="#i-alert" /></svg></span><div class="alert-body"><b>Order working for 34 min</b><span class="mono">BUY 50 NVDA LMT 139.50</span></div></div>
+                <div class="alert" data-tone="destructive"><span class="alert-icon"><svg class="icon"><use href="#i-x" /></svg></span><div class="alert-body"><b>Order rejected</b><span class="mono">SELL 10 ASML · outside price band</span></div></div>
+                <div class="alert" data-tone="success"><span class="alert-icon"><svg class="icon"><use href="#i-check" /></svg></span><div class="alert-body"><b>Order filled</b><span class="mono">BUY 20 AAPL @ 228.41</span></div></div>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Lists &amp; avatars</h2><span class="muted">Accounts</span></header>
+              <ul class="list">
+                <li class="list-row"><span class="avatar">DK</span><span><b class="list-row-title">Individual</b><span class="list-row-meta mono">·· 3390 · margin off</span></span><span class="amount">$1,284,507.33</span></li>
+                <li class="list-row"><span class="avatar">IRA</span><span><b class="list-row-title">Roth IRA</b><span class="list-row-meta mono">·· 7714 · tax advantaged</span></span><span class="amount">$212,880.10</span></li>
+                <li class="list-row"><span class="icon-tile"><svg class="icon"><use href="#i-transfer" /></svg></span><span><b class="list-row-title">Linked checking</b><span class="list-row-meta mono">·· 0921 · ACH</span></span><span class="amount">$18,402.55</span></li>
+              </ul>
+            </section>
+
+            <section class="card span-6">
+              <header class="card-header"><h2 class="card-title">Overlays</h2><span class="muted">Dialog and toast</span></header>
+              <div class="kit-body">
+                <p class="type-small muted">Orders are always confirmed in a dialog with the full summary. Toasts carry the order ID.</p>
+                <div class="kit-row">
+                  <button class="btn btn-secondary" type="button" data-open="order">Open dialog</button>
+                  <button class="btn btn-outline" type="button" data-toast="Statement for November downloaded">Show toast</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <nav class="tabbar surface-structure" aria-label="Mobile navigation">
+      <a href="#overview" data-nav="overview" aria-label="Portfolio"><svg class="icon"><use href="#i-pie" /></svg></a>
+      <a href="#overview" aria-label="Markets"><svg class="icon"><use href="#i-line" /></svg></a>
+      <a href="#overview" aria-label="Orders"><svg class="icon"><use href="#i-list" /></svg></a>
+      <a href="#overview" aria-label="Watchlists"><svg class="icon"><use href="#i-eye" /></svg></a>
+      <a href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-order" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="order-title" novalidate>
+        <div class="dialog-head">
+          <div>
+            <p class="label">Individual ·· 3390</p>
+            <h2 id="order-title">Review order</h2>
+          </div>
+          <button class="btn btn-icon btn-sm btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="dialog-form">
+          <dl class="summary" data-review></dl>
+          <label class="switch"><input type="checkbox" role="switch" data-confirm /><span class="switch-track"></span>I have checked the symbol, side and quantity</label>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost" type="button" data-close>Back</button>
+            <button class="btn btn-primary" type="submit" data-place disabled>Place order</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Squallmark · Aurora Storm demo': 'Squallmark · demo de Aurora Storm',
+          'Main navigation': 'Navegación principal',
+          Invest: 'Invertir',
+          Portfolio: 'Cartera',
+          Markets: 'Mercados',
+          Orders: 'Órdenes',
+          Watchlists: 'Seguimiento',
+          Research: 'Análisis',
+          Transfers: 'Transferencias',
+          'Design system': 'Sistema de diseño',
+          'UI kit': 'Kit de UI',
+          Settings: 'Ajustes',
+          Open: 'Abierto',
+          'Closes in': 'Cierra en',
+          '1h 27m': '1h 27m',
+          'Individual ·· 3390 ·': 'Individual ·· 3390 ·',
+          'Individual ·· 3390': 'Individual ·· 3390',
+          Individual: 'Individual',
+          'Symbol or company': 'Símbolo o empresa',
+          'Search symbols': 'Buscar símbolos',
+          'Notifications, 1 alert triggered': 'Notificaciones, 1 alerta activada',
+          'TSLA crossed above $412.00': 'TSLA superó los $412.00',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Portfolio value · USD': 'Valor de la cartera · USD',
+          'Chart range': 'Rango del gráfico',
+          today: 'hoy',
+          'Cash $48,120.66': 'Efectivo $48,120.66',
+          'Margin 0.00': 'Margen 0.00',
+          Mon: 'lun',
+          Tue: 'mar',
+          Wed: 'mié',
+          Thu: 'jue',
+          Fri: 'vie',
+          'Nov 11': '11 nov',
+          'Nov 18': '18 nov',
+          'Nov 25': '25 nov',
+          'Dec 2': '2 dic',
+          'Dec 11': '11 dic',
+          Jan: 'ene',
+          Mar: 'mar',
+          May: 'may',
+          Jul: 'jul',
+          Sep: 'sept',
+          Dec: 'dic',
+          'Order ticket · live': 'Boleta de orden · en vivo',
+          'NVIDIA Corp': 'NVIDIA Corp',
+          'NVDA · NVIDIA Corp': 'NVDA · NVIDIA Corp',
+          Side: 'Operación',
+          Buy: 'Comprar',
+          Sell: 'Vender',
+          'Order type': 'Tipo de orden',
+          Limit: 'Límite',
+          Market: 'Mercado',
+          Stop: 'Stop',
+          Quantity: 'Cantidad',
+          'Limit price': 'Precio límite',
+          'Est. cost': 'Costo est.',
+          Fees: 'Comisiones',
+          'Buying power': 'Poder de compra',
+          'Review order': 'Revisar orden',
+          '6 holdings': '6 posiciones',
+          Positions: 'Posiciones',
+          Symbol: 'Símbolo',
+          Qty: 'Cant.',
+          'Avg cost': 'Costo prom.',
+          Last: 'Último',
+          Value: 'Valor',
+          'Day P&L': 'G/P del día',
+          Return: 'Rendimiento',
+          Apple: 'Apple',
+          Microsoft: 'Microsoft',
+          'ASML Holding': 'ASML Holding',
+          'FTSE All-World': 'FTSE All-World',
+          Tesla: 'Tesla',
+          'By asset class': 'Por tipo de activo',
+          Allocation: 'Asignación',
+          Rebalance: 'Rebalancear',
+          'Rebalancing preview ready': 'Vista previa del rebalanceo lista',
+          'Allocation donut': 'Gráfico de asignación',
+          Risk: 'Riesgo',
+          Moderate: 'Moderado',
+          Equities: 'Acciones',
+          ETFs: 'ETF',
+          Bonds: 'Bonos',
+          Cash: 'Efectivo',
+          Crypto: 'Cripto',
+          Watchlist: 'Lista de seguimiento',
+          'Add symbol': 'Añadir símbolo',
+          Activity: 'Actividad',
+          Today: 'Hoy',
+          Filled: 'Ejecutada',
+          Working: 'En curso',
+          Dividend: 'Dividendo',
+          Rejected: 'Rechazada',
+          'BUY 20 AAPL @ 228.41': 'COMPRA 20 AAPL @ 228.41',
+          'BUY 50 NVDA LMT 139.50': 'COMPRA 50 NVDA LMT 139.50',
+          'SELL 10 ASML · price band': 'VENTA 10 ASML · banda de precios',
+          'NYSE open': 'Apertura de NYSE',
+          Alerts: 'Alertas',
+          '1 triggered': '1 activada',
+          'TSLA crossed $412.00': 'TSLA superó $412.00',
+          '14:29:51 CET · set Dec 2': '14:29:51 CET · creada el 2 dic',
+          'NVDA below $130.00': 'NVDA por debajo de $130.00',
+          'Watching · 8.4% away': 'Vigilando · a 8.4%',
+          'New alert set: TSLA above $430.00': 'Nueva alerta: TSLA por encima de $430.00',
+          'Set new alert': 'Nueva alerta',
+          'Aurora Storm · UI kit': 'Aurora Storm · Kit de UI',
+          'Every component, machined from the files': 'Cada componente, mecanizado a partir de los archivos',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see both modes.':
+            'Renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          '60-30-10 in this mode': '60-30-10 en este modo',
+          Dark: 'Oscuro',
+          Light: 'Claro',
+          'Storm Gray': 'Gris tormenta',
+          'Matte Black': 'Negro mate',
+          Orange: 'Naranja',
+          Typography: 'Tipografía',
+          'Plus Jakarta Sans · Figtree · DM Mono': 'Plus Jakarta Sans · Figtree · DM Mono',
+          'display · 60': 'display · 60',
+          'figure · 44 · DM Mono': 'figure · 44 · DM Mono',
+          'h2 · 26': 'h2 · 26',
+          'body · 16': 'body · 16',
+          'label · 12 · mono caps': 'label · 12 · mono mayúsculas',
+          'mono · 13': 'mono · 13',
+          'Limit orders rest on the book until they fill or you cancel them.':
+            'Las órdenes límite esperan en el libro hasta que se ejecutan o las cancelas.',
+          'Market value': 'Valor de mercado',
+          '14:32:08 CET · BUY 50 NVDA LMT 141.87': '14:32:08 CET · COMPRA 50 NVDA LMT 141.87',
+          Buttons: 'Botones',
+          'One orange control per screen': 'Un solo control naranja por pantalla',
+          'Set alert': 'Crear alerta',
+          Cancel: 'Cancelar',
+          'Place order': 'Enviar orden',
+          Export: 'Exportar',
+          Filter: 'Filtrar',
+          Copy: 'Copiar',
+          More: 'Más',
+          'Links are ink with an orange underline:': 'Los enlaces son tinta con subrayado naranja:',
+          'Order history': 'Historial de órdenes',
+          Inputs: 'Campos',
+          'Mono figures in every number field': 'Cifras mono en cada campo numérico',
+          'Ticker or company name': 'Ticker o nombre de la empresa',
+          'US, EU and UK listings.': 'Valores de EE. UU., la UE y el Reino Unido.',
+          'Exceeds buying power by $1,654,323.34.': 'Supera tu poder de compra en $1,654,323.34.',
+          'Time in force': 'Vigencia',
+          Day: 'Día',
+          Account: 'Cuenta',
+          Selection: 'Selección',
+          'Tabs, chips, switches': 'Pestañas, chips e interruptores',
+          'Example tabs': 'Pestañas de ejemplo',
+          'Confirm every order in a dialog': 'Confirmar cada orden en un diálogo',
+          'Extended-hours trading': 'Operar en horario extendido',
+          Status: 'Estado',
+          'Sign and arrow first, color second': 'Primero signo y flecha, luego color',
+          Gain: 'Ganancia',
+          Pending: 'Pendiente',
+          Live: 'En vivo',
+          Loss: 'Pérdida',
+          'Equity exposure': 'Exposición a acciones',
+          '▲ +2.1 pts this month': '▲ +2.1 pts este mes',
+          'Orange only when it fires': 'Naranja solo cuando se activa',
+          'Order working for 34 min': 'Orden en curso desde hace 34 min',
+          'Order rejected': 'Orden rechazada',
+          'SELL 10 ASML · outside price band': 'VENTA 10 ASML · fuera de la banda de precios',
+          'Order filled': 'Orden ejecutada',
+          'Lists & avatars': 'Listas y avatares',
+          Accounts: 'Cuentas',
+          '·· 3390 · margin off': '·· 3390 · sin margen',
+          'Roth IRA': 'Roth IRA',
+          '·· 7714 · tax advantaged': '·· 7714 · con ventajas fiscales',
+          'Linked checking': 'Cuenta corriente vinculada',
+          Overlays: 'Superposiciones',
+          'Dialog and toast': 'Diálogo y aviso',
+          'Orders are always confirmed in a dialog with the full summary. Toasts carry the order ID.':
+            'Las órdenes siempre se confirman en un diálogo con el resumen completo. Los avisos llevan el ID de la orden.',
+          'Open dialog': 'Abrir diálogo',
+          'Show toast': 'Mostrar aviso',
+          'Statement for November downloaded': 'Extracto de noviembre descargado',
+          'Mobile navigation': 'Navegación móvil',
+          Close: 'Cerrar',
+          'I have checked the symbol, side and quantity': 'He revisado el símbolo, la operación y la cantidad',
+          Back: 'Volver',
+          Type: 'Tipo',
+          Total: 'Total',
+        };
+        const ES_PATTERNS = [
+          [/^Portfolio value, (.+)$/, 'Valor de la cartera, $1'],
+          [/^([\d.]+)k$/, '$1k'],
+          [/^Equities (\d+%)$/, 'Acciones $1'],
+          [/^ETFs (\d+%)$/, 'ETF $1'],
+          [/^Bonds (\d+%)$/, 'Bonos $1'],
+          [/^Cash (\d+%)$/, 'Efectivo $1'],
+          [/^Limit (\$.+)$/, 'Límite $1'],
+          [/^Stop (\$.+)$/, 'Stop $1'],
+          [/^Order placed · (\S+) · BUY (.+)$/, 'Orden enviada · $1 · COMPRA $2'],
+          [/^Order placed · (\S+) · SELL (.+)$/, 'Orden enviada · $1 · VENTA $2'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (selector, scope = document) => scope.querySelector(selector);
+        const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+        const money = (value, digits = 2) => `$${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        $$('[data-theme-toggle]').forEach((button) => button.addEventListener('click', () => root.classList.toggle('dark')));
+
+        const toastEl = $('#toast');
+        let toastTimer;
+        const toast = (message) => {
+          toastEl.textContent = message;
+          toastEl.classList.add('is-in');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove('is-in'), 2800);
+        };
+        document.addEventListener('click', (event) => {
+          const trigger = event.target.closest('[data-toast]');
+          if (trigger) toast(trigger.dataset.toast);
+        });
+
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          }),
+          { threshold: 0.05 },
+        );
+        $$('.reveal').forEach((el, index) => {
+          el.style.setProperty('--reveal-index', String(index % 6));
+          io.observe(el);
+        });
+
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((link) => (link.dataset.nav === view ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Deterministic random walk so every load draws the same chart */
+        const walk = (seed, count, start, drift, vol) => {
+          let s = seed;
+          const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
+          const out = [start];
+          for (let i = 1; i < count; i += 1) out.push(out[i - 1] * (1 + drift + rnd() * vol));
+          return out;
+        };
+        const END = 1284507.33;
+        const ranges = {
+          '1D': { points: 61, seed: 7, drift: 0.00016, vol: 0.0032, ticks: ['09:30', '10:30', '11:30', '12:30', '13:30', '14:32'] },
+          '1W': { points: 40, seed: 19, drift: 0.0006, vol: 0.006, ticks: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] },
+          '1M': { points: 22, seed: 23, drift: 0.0014, vol: 0.011, ticks: ['Nov 11', 'Nov 18', 'Nov 25', 'Dec 2', 'Dec 11'] },
+          '1Y': { points: 52, seed: 31, drift: 0.0042, vol: 0.022, ticks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Dec'] },
+          ALL: { points: 60, seed: 43, drift: 0.012, vol: 0.04, ticks: ['2021', '2022', '2023', '2024', '2025', '2026'] },
+        };
+        const series = {};
+        for (const [key, r] of Object.entries(ranges)) {
+          const raw = walk(r.seed, r.points, 1, r.drift, r.vol);
+          const scale = END / raw[raw.length - 1];
+          series[key] = raw.map((v) => v * scale);
+        }
+        const compact = (v, digits = 2) => (v >= 1e6 ? `${(v / 1e6).toFixed(digits)}M` : `${Math.round(v / 1e3)}k`);
+        function drawArea(el, key) {
+          const data = series[key];
+          const ticks = ranges[key].ticks;
+          const W = 860, H = 390, top = 16, bottom = 28, left = 4, right = 64;
+          const min = Math.min(...data);
+          const max = Math.max(...data);
+          const pad = (max - min) * 0.12 || max * 0.01;
+          const lo = min - pad, hi = max + pad;
+          const digits = (hi - lo) / 4 < 10000 ? 3 : 2;
+          const x = (i) => left + (i / (data.length - 1)) * (W - left - right);
+          const y = (v) => top + (1 - (v - lo) / (hi - lo)) * (H - top - bottom);
+          const lx = x(data.length - 1), ly = y(data[data.length - 1]);
+          let svg = '';
+          for (let i = 0; i <= 4; i += 1) {
+            const v = lo + ((hi - lo) / 4) * i;
+            svg += `<line class="chart-grid" x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" />`;
+            if (Math.abs(y(v) - ly) > 26) svg += `<text class="chart-axis" x="${W - right + 10}" y="${y(v) + 4}">${compact(v, digits)}</text>`;
+          }
+          ticks.forEach((label, i) => {
+            const tx = left + (i / (ticks.length - 1)) * (W - left - right);
+            svg += `<text class="chart-axis" x="${tx}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'}">${label}</text>`;
+          });
+          const line = data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+          svg += `<polygon class="chart-area" points="${x(0)},${H - bottom} ${line} ${x(data.length - 1)},${H - bottom}" />`;
+          svg += `<polyline class="chart-line" points="${line}" />`;
+          svg += `<line class="chart-ref" x1="${left}" x2="${W - right}" y1="${ly}" y2="${ly}" />`;
+          svg += `<g class="chart-tag"><rect x="${W - right + 4}" y="${ly - 11}" width="${right - 4}" height="22" rx="6" /><text x="${W - right + 10}" y="${ly + 4}">${compact(data[data.length - 1], digits)}</text></g>`;
+          svg += `<circle class="chart-marker" cx="${lx}" cy="${ly}" r="6" />`;
+          el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Portfolio value, ${key}">${svg}</svg>`;
+        }
+        const pfChart = $('#pf-chart');
+        drawArea(pfChart, '1D');
+        $$('[data-range]').forEach((tab) =>
+          tab.addEventListener('click', () => {
+            $$('[data-range]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+            drawArea(pfChart, tab.dataset.range);
+          }),
+        );
+
+        /* Allocation donut */
+        const allocation = [
+          ['Equities', 64, 'var(--chart-1)'],
+          ['ETFs', 21, 'var(--chart-3)'],
+          ['Bonds', 9, 'var(--chart-2)'],
+          ['Cash', 6, 'var(--chart-4)'],
+        ];
+        let offset = 0;
+        $('[data-donut]').innerHTML = allocation
+          .map(([name, pct, color]) => {
+            const seg = `<circle cx="60" cy="60" r="48" pathLength="100" style="stroke:${color}" stroke-dasharray="${pct - 1.2} ${100 - pct + 1.2}" stroke-dashoffset="${-offset}"><title>${name} ${pct}%</title></circle>`;
+            offset += pct;
+            return seg;
+          })
+          .join('');
+        $('[data-legend]').innerHTML = allocation.map(([name, pct, color]) => `<li><span><i style="background:${color}"></i>${name}</span><span class="amount">${pct}%</span></li>`).join('');
+
+        /* Watchlist */
+        const watch = [
+          ['AMD', 164.22, 1.84, 3],
+          ['META', 611.8, -0.27, 5],
+          ['PLTR', 71.45, 4.12, 11],
+          ['SAP', 241.9, 0.66, 13],
+        ];
+        $('[data-watch]').innerHTML = watch
+          .map(([sym, price, change, seed]) => {
+            const pts = walk(seed, 24, 1, change / 2400, 0.012);
+            const mn = Math.min(...pts), mx = Math.max(...pts);
+            const line = pts.map((v, i) => `${((i / 23) * 100).toFixed(1)},${(26 - ((v - mn) / (mx - mn || 1)) * 24).toFixed(1)}`).join(' ');
+            const up = change >= 0;
+            return `<li class="list-row watch-row"><b>${sym}</b><svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="${line}" style="stroke: var(--${up ? 'success' : 'destructive'})" vector-effect="non-scaling-stroke" /></svg><span class="quote-sm"><span class="amount">${price.toFixed(2)}</span><span class="amount ${up ? 'amount-up' : 'amount-down'}">${up ? '▲ +' : '▼ −'}${Math.abs(change).toFixed(2)}%</span></span></li>`;
+          })
+          .join('');
+
+        /* Order ticket */
+        const qtyInput = $('[data-qty]');
+        const limitInput = $('[data-limit]');
+        const typeSelect = $('[data-type]');
+        let side = 'Buy';
+        let last = 141.87;
+        const num = (input) => Number(String(input.value).replace(/[^0-9.]/g, '')) || 0;
+        const cost = () => num(qtyInput) * (typeSelect.value === 'Market' ? last : num(limitInput));
+        const updateCost = () => ($('[data-cost]').textContent = money(cost()));
+        [qtyInput, limitInput, typeSelect].forEach((el) => el.addEventListener('input', updateCost));
+        $('[data-side]').addEventListener('click', (event) => {
+          const tab = event.target.closest('[data-side-value]');
+          if (tab) side = tab.dataset.sideValue;
+        });
+
+        $$('[data-tabs]').forEach((list) =>
+          list.addEventListener('click', (event) => {
+            const tab = event.target.closest('.tab');
+            if (tab) $$('.tab', list).forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+          }),
+        );
+        $$('[data-chips]').forEach((group) =>
+          group.addEventListener('click', (event) => {
+            const chip = event.target.closest('.chip');
+            if (chip) chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+          }),
+        );
+
+        /* Live updates: prices change in place, the dot pulses once per tick */
+        const dot = $('[data-live-dot]');
+        let value = END;
+        let seconds = 14 * 3600 + 32 * 60 + 8;
+        setInterval(() => {
+          seconds += 1;
+          const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+          const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          $('[data-clock]').textContent = `${h}:${m}:${s}`;
+        }, 1000);
+        setInterval(() => {
+          last = Math.max(1, last + (Math.random() - 0.48) * 0.24);
+          value += (Math.random() - 0.45) * 420;
+          $('[data-last]').textContent = money(last);
+          $('[data-last-cell]').textContent = last.toFixed(2);
+          const [whole, cents] = money(value).split('.');
+          $('[data-pf-value]').innerHTML = `${whole}<span class="amount-minor">.${cents}</span>`;
+          updateCost();
+          if (!reduceMotion) {
+            dot.classList.remove('is-pulse');
+            void dot.offsetWidth;
+            dot.classList.add('is-pulse');
+          }
+        }, 3200);
+
+        /* Dialog */
+        let lastFocus = null;
+        const confirmBox = $('[data-confirm]');
+        const placeButton = $('[data-place]');
+        const openDialog = (id) => {
+          const overlay = $(`#dialog-${id}`);
+          if (!overlay) return;
+          const qty = num(qtyInput);
+          const price = typeSelect.value === 'Market' ? last : num(limitInput);
+          $('[data-review]').innerHTML = [
+            ['Symbol', 'NVDA · NVIDIA Corp'],
+            ['Side', side],
+            ['Type', typeSelect.value === 'Market' ? 'Market' : `${typeSelect.value} ${money(price)}`],
+            ['Quantity', String(qty)],
+            ['Est. cost', money(qty * price)],
+            ['Fees', '$1.00'],
+            ['Total', money(qty * price + 1)],
+          ]
+            .map(([k, v]) => `<div><dt>${k}</dt><dd class="amount">${v}</dd></div>`)
+            .join('');
+          confirmBox.checked = false;
+          placeButton.disabled = true;
+          lastFocus = document.activeElement;
+          overlay.hidden = false;
+          requestAnimationFrame(() => overlay.classList.add('is-open'));
+          setTimeout(() => confirmBox.focus(), 60);
+        };
+        const closeDialog = (overlay) => {
+          overlay.classList.remove('is-open');
+          setTimeout(() => {
+            overlay.hidden = true;
+            lastFocus?.focus();
+          }, 320);
+        };
+        confirmBox.addEventListener('change', () => (placeButton.disabled = !confirmBox.checked));
+        $$('[data-open]').forEach((button) => button.addEventListener('click', () => openDialog(button.dataset.open)));
+        $$('.dialog-overlay').forEach((overlay) =>
+          overlay.addEventListener('click', (event) => {
+            if (event.target === overlay || event.target.closest('[data-close]')) closeDialog(overlay);
+          }),
+        );
+        document.addEventListener('keydown', (event) => {
+          const open = $('.dialog-overlay.is-open');
+          if (event.key === 'Escape' && open) closeDialog(open);
+        });
+        $('#dialog-order form').addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (!confirmBox.checked) return;
+          closeDialog($('#dialog-order'));
+          const price = typeSelect.value === 'Market' ? 'MKT' : `LMT ${num(limitInput).toFixed(2)}`;
+          toast(`Order placed · VK-20931 · ${side.toUpperCase()} ${num(qtyInput)} NVDA ${price}`);
+        });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'secondary', 'accent', 'structure', 'structure-foreground', 'border', 'ring', 'destructive', 'success', 'warning', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
+        function renderTokens() {
+          const styles = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((name) => {
+            const v = styles.getPropertyValue(`--${name}`).trim();
+            return `<div class="token"><i style="background: var(--${name})"></i><div><b>--${name}</b><span>${v}</span></div></div>`;
+          }).join('');
+          $$('[data-token-value]').forEach((el) => (el.textContent = styles.getPropertyValue(el.dataset.tokenValue).trim()));
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        showView();
+      })();
+    </script>
+  </body>
+</html>

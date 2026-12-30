@@ -1,0 +1,104 @@
+/* {{name}}, tokens.css
+ * Local design library: designs/{{slug}}
+ * shadcn/ui-compatible variables. Light on :root, dark on .dark.
+ * Keep every color in sync with the DESIGN.md front matter (npm run check verifies it).
+ */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+  --duration-instant: 120ms;
+  --duration-fast: 200ms;
+  --duration-base: 320ms;
+  --duration-slow: 700ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --background: #F6F6F4;
+  --foreground: #1A1A1A;
+  --card: #FFFFFF;
+  --card-foreground: #1A1A1A;
+  --muted: #EDEDEA;
+  --muted-foreground: #5C5C57;
+  --primary: #2B59C3;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8E8E4;
+  --secondary-foreground: #1A1A1A;
+  --accent: #E9EEF9;
+  --accent-foreground: #1E3F8A;
+  --border: rgba(26,26,26,0.1);
+  --input: rgba(26,26,26,0.3);
+  --ring: #2B59C3;
+  --destructive: #B42318;
+  --destructive-foreground: #FFFFFF;
+  --success: #1F7A4D;
+  --success-foreground: #FFFFFF;
+  --warning: #F2C14E;
+  --warning-foreground: #2A1D00;
+  --chart-1: #2B59C3;
+  --chart-2: #7C93C9;
+  --chart-3: #1A1A1A;
+  --chart-4: #A3A39E;
+  --chart-5: #F2C14E;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 12px 32px -12px rgba(0,0,0,0.18), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 40px 90px -24px rgba(0,0,0,0.3);
+}
+
+.dark {
+  --background: #121212;
+  --foreground: #EDEDEA;
+  --card: #1B1B1B;
+  --card-foreground: #EDEDEA;
+  --muted: #242424;
+  --muted-foreground: #A3A39E;
+  --primary: #8AB4FF;
+  --primary-foreground: #0B1A33;
+  --secondary: #262626;
+  --secondary-foreground: #EDEDEA;
+  --accent: #1F2A40;
+  --accent-foreground: #CFE0FF;
+  --border: rgba(255,255,255,0.1);
+  --input: rgba(255,255,255,0.22);
+  --ring: #8AB4FF;
+  --destructive: #FF8A80;
+  --destructive-foreground: #2A0500;
+  --success: #6FD8A0;
+  --success-foreground: #04170C;
+  --warning: #F2C14E;
+  --warning-foreground: #2A1D00;
+  --chart-1: #8AB4FF;
+  --chart-2: #5B7BC0;
+  --chart-3: #EDEDEA;
+  --chart-4: #76766F;
+  --chart-5: #F2C14E;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md: 0 12px 32px -12px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05);
+  --shadow-lg: 0 40px 90px -24px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.08);
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}

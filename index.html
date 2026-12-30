@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design Library</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Crect x='6' y='8' width='20' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='6' y='14' width='12' height='4' rx='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='6' y='20' width='5' height='4' rx='2' fill='%23ff5f00'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="app/app.css" />
+    <script>
+      (() => {
+        const saved = localStorage.getItem('design-library-theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+    <script src="app/vendor/marked.min.js" defer></script>
+    <script type="module" src="app/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#/">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-name">Design Library</span>
+          <span class="brand-count" id="count"></span>
+        </a>
+        <nav class="topnav" aria-label="Primary" data-i18n-aria="nav.primary">
+          <a href="#/" data-nav="gallery" data-i18n="nav.designs">Designs</a>
+          <a href="#/guide" data-nav="guide" data-i18n="nav.guide">Guide</a>
+          <div class="lang-switch" id="lang-switch" role="group" aria-label="Language" data-i18n-aria="nav.language">
+            <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+            <button type="button" data-lang="es" lang="es" aria-label="Español">ES</button>
+          </div>
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode" data-i18n-aria="nav.theme">
+            <svg viewBox="0 0 24 24" class="i-moon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+            <svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="app" class="page" tabindex="-1"></main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

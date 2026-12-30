@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Merilune · Fluid Glass demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .icon-sun,
+      .dark .icon-moon {
+        display: none;
+      }
+      .dark .icon-sun {
+        display: block;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      .label {
+        color: var(--muted-foreground);
+        font-size: var(--type-label-size);
+        font-weight: var(--type-label-weight);
+        letter-spacing: var(--type-label-tracking);
+        text-transform: uppercase;
+      }
+      .lang-toggle {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 16px;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 16px 24px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .brand-drop {
+        width: 30px;
+        height: 30px;
+        border-radius: 50% 50% 50% 8%;
+        background: conic-gradient(from 200deg, var(--chart-1), var(--chart-2), var(--chart-5), var(--chart-3), var(--chart-1));
+        transform: rotate(-45deg);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+      }
+      .topbar-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .page {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 24px;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 8px 24px 64px;
+      }
+      .span-4 {
+        grid-column: span 4;
+      }
+      .span-5 {
+        grid-column: span 5;
+      }
+      .span-6 {
+        grid-column: span 6;
+      }
+      .span-7 {
+        grid-column: span 7;
+      }
+      .span-8 {
+        grid-column: span 8;
+      }
+      .span-12 {
+        grid-column: span 12;
+      }
+
+      /* Hero */
+      .hero {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 30px;
+        border-radius: var(--radius-lg);
+      }
+      .hero .actions {
+        margin-top: auto;
+      }
+      .hero-amount {
+        font-size: var(--type-display-size);
+        line-height: var(--type-display-leading);
+        letter-spacing: var(--type-display-tracking);
+      }
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        font-size: 14px;
+      }
+      .hero-meta .amount-in {
+        font-weight: 600;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #balance-chart .chart-line {
+        stroke: url(#iris);
+      }
+
+      /* Wallet card */
+      .wallet {
+        display: grid;
+        align-content: start;
+        gap: 20px;
+        padding: 28px;
+        border-radius: var(--radius-lg);
+      }
+      .metal {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        aspect-ratio: 1.586;
+        padding: 22px;
+        overflow: hidden;
+        border-radius: 18px;
+        background:
+          radial-gradient(120% 80% at var(--px, 30%) var(--py, 20%), rgba(255, 255, 255, 0.45), transparent 55%),
+          conic-gradient(from 160deg at 70% 60%, var(--chart-1), var(--chart-2), var(--chart-5), var(--chart-3), var(--chart-1));
+        color: #FFFFFF;
+        box-shadow: inset 1px 0 0 var(--chroma-c), inset -1px 0 0 var(--chroma-r), var(--shadow-lg);
+        transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+        transition: transform var(--duration-base) var(--ease-spring), filter var(--duration-base) var(--ease-standard);
+      }
+      .metal.is-frozen {
+        filter: grayscale(1) brightness(0.9);
+      }
+      .metal b {
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+      }
+      .metal .mono {
+        align-self: end;
+        font-size: 16px;
+        letter-spacing: 0.14em;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+      }
+      .metal .row {
+        font-size: 13px;
+        font-weight: 600;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+      }
+      .chip-gold {
+        width: 38px;
+        height: 28px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35));
+      }
+      .controls {
+        display: grid;
+        gap: 14px;
+      }
+
+      /* Currency balances */
+      .fx-balance {
+        grid-template-columns: 44px minmax(0, 1fr) 90px auto;
+      }
+      .flag {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        background: var(--secondary);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .spark {
+        width: 90px;
+        height: 28px;
+      }
+      .spark polyline {
+        fill: none;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+      }
+      .quote {
+        display: grid;
+        justify-items: end;
+        font-size: 13px;
+      }
+      .quote .amount {
+        font-size: 15px;
+      }
+
+      /* Exchange */
+      .exchange {
+        display: grid;
+        gap: 16px;
+      }
+      .fx-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 132px;
+        gap: 10px;
+      }
+      .swap {
+        justify-self: center;
+        margin: -6px 0;
+        transition: transform var(--duration-base) var(--ease-spring);
+      }
+      .swap.is-turned {
+        transform: rotate(180deg);
+      }
+      .rate {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 22px;
+      }
+
+      /* Activity */
+      .merchant {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .merchant div b {
+        display: block;
+        font-weight: 600;
+      }
+      .merchant div span {
+        display: block;
+        color: var(--muted-foreground);
+        font-size: 13px;
+      }
+      .sk-row {
+        display: grid;
+        grid-template-columns: 40px 1fr 80px;
+        align-items: center;
+        gap: 14px;
+        height: 56px;
+      }
+
+      /* Insights donut */
+      .donut-wrap {
+        display: grid;
+        justify-items: center;
+        gap: 18px;
+      }
+      .donut {
+        position: relative;
+        width: 168px;
+        height: 168px;
+      }
+      .donut svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      .donut circle {
+        fill: none;
+        stroke-width: 16;
+        stroke-linecap: round;
+      }
+      .donut-center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+      }
+      .legend {
+        display: grid;
+        gap: 8px;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+      }
+      .legend li {
+        display: flex;
+        justify-content: space-between;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .legend i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+      }
+
+      .tabbar {
+        display: none;
+      }
+
+      /* UI kit */
+      .kit-head {
+        display: grid;
+        gap: 8px;
+        max-width: 72ch;
+      }
+      .kit-head h1 {
+        font-size: var(--type-h1-size);
+        letter-spacing: var(--type-h1-tracking);
+      }
+      .kit-body {
+        display: grid;
+        gap: 16px;
+      }
+      .kit-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 12px;
+      }
+      .token {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .token i {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+      .token b {
+        display: block;
+        font-size: 13px;
+      }
+      .token span {
+        display: block;
+        overflow: hidden;
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .type-sample {
+        display: grid;
+        gap: 2px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .type-sample:last-child {
+        border-bottom: 0;
+      }
+
+      .dialog-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .dialog-head h2 {
+        margin-top: 4px;
+        font-size: var(--type-h2-size);
+      }
+      .dialog-form {
+        display: grid;
+        gap: 18px;
+      }
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      @media (max-width: 1080px) {
+        .page > * {
+          grid-column: span 12;
+        }
+      }
+      @media (max-width: 768px) {
+        .topbar {
+          grid-template-columns: 1fr auto;
+          padding: 12px 16px;
+        }
+        .topbar .nav-bar {
+          display: none;
+        }
+        .page {
+          gap: 16px;
+          padding: 4px 16px 104px;
+        }
+        .hero,
+        .wallet,
+        .card {
+          padding: 20px;
+        }
+        .actions .btn {
+          flex: 1;
+        }
+        .fx-balance {
+          grid-template-columns: 44px minmax(0, 1fr) auto;
+        }
+        .fx-balance .spark,
+        .hide-sm {
+          display: none;
+        }
+        .fx-row {
+          grid-template-columns: minmax(0, 1fr) 110px;
+        }
+        .tabbar {
+          position: fixed;
+          right: 16px;
+          bottom: 16px;
+          left: 16px;
+          z-index: 100;
+          display: flex;
+          justify-content: space-around;
+        }
+        .tabbar .nav-link {
+          padding: 0 14px;
+        }
+        .dialog {
+          padding: 24px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="iris" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="var(--chart-3)" />
+          <stop offset="0.5" stop-color="var(--chart-1)" />
+          <stop offset="1" stop-color="var(--chart-2)" />
+        </linearGradient>
+      </defs>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /><path d="M2 10h20" /></symbol>
+      <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+      <symbol id="i-receive" viewBox="0 0 24 24"><path d="M17 7 7 17" /><path d="M17 17H7V7" /></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4" /><path d="M7 20V4" /><path d="m21 8-4-4-4 4" /><path d="M17 4v16" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" /><path d="M21 3v5h-5" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17" /><path d="M16 7h6v6" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" /><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" /></symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" /></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></symbol>
+      <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2M14 2v2M6 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+    </svg>
+
+    <div class="bleed" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <header class="topbar">
+      <span class="brand" translate="no"><span class="brand-drop" aria-hidden="true"></span>Merilune</span>
+      <nav class="nav nav-bar" aria-label="Main">
+        <a class="nav-link" href="#overview" data-nav="overview">Wallet</a>
+        <a class="nav-link" href="#overview">Cards</a>
+        <a class="nav-link" href="#overview">Payments</a>
+        <a class="nav-link" href="#overview">Insights</a>
+        <a class="nav-link" href="#kit" data-nav="kit">UI kit</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="btn btn-icon btn-ghost" type="button" aria-label="Notifications" data-toast="USD rate alert: 1.0824 reached"><svg class="icon"><use href="#i-bell" /></svg></button>
+        <button class="btn btn-icon btn-ghost lang-toggle" type="button" data-lang-toggle>ES</button>
+        <button class="btn btn-icon btn-ghost" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <span class="avatar">MV</span>
+      </div>
+    </header>
+
+    <!-- App view -->
+    <main class="page" data-view="overview">
+      <section class="card rim hero span-7 reveal" aria-labelledby="bal-label">
+        <div class="row">
+          <span class="label" id="bal-label">Total balance · 4 currencies</span>
+          <div class="segmented" role="tablist" aria-label="Display currency" style="--count: 3; --index: 0" data-segmented>
+            <button class="segment" role="tab" aria-selected="true" data-currency="EUR">EUR</button>
+            <button class="segment" role="tab" aria-selected="false" data-currency="USD">USD</button>
+            <button class="segment" role="tab" aria-selected="false" data-currency="GBP">GBP</button>
+          </div>
+        </div>
+        <div class="amount amount-chroma hero-amount" data-total>€18,402<span class="amount-minor">.36</span></div>
+        <div class="hero-meta">
+          <span class="amount amount-in">+€1,186.40 this month</span>
+          <span class="muted mono" data-rate-note>Rates 14:02 CET</span>
+        </div>
+        <div id="balance-chart"></div>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" data-open="send"><svg class="icon"><use href="#i-send" /></svg>Send</button>
+          <button class="btn btn-secondary" type="button" data-toast="Payment link copied"><svg class="icon"><use href="#i-receive" /></svg>Request</button>
+          <a class="btn btn-glass" href="#exchange"><svg class="icon"><use href="#i-transfer" /></svg>Exchange</a>
+        </div>
+      </section>
+
+      <section class="card card-structure wallet span-5 reveal" aria-labelledby="card-title">
+        <div class="row">
+          <div>
+            <span class="label">Prism card</span>
+            <h2 class="card-title" id="card-title">Merilune Prism</h2>
+          </div>
+          <span class="badge badge-soft" data-tone="success">Active</span>
+        </div>
+        <div class="metal" data-metal translate="no">
+          <div class="row"><b>Merilune</b><span class="chip-gold"></span></div>
+          <span class="mono">•••• •••• •••• 7310</span>
+          <div class="row"><span>Mara Vidal</span><span>04/30</span></div>
+        </div>
+        <div class="controls">
+          <label class="switch"><input type="checkbox" role="switch" data-freeze /><span class="switch-track"></span>Freeze card</label>
+          <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Contactless payments</label>
+        </div>
+        <div class="kit-body" style="gap: 8px">
+          <div class="row"><span class="label">Monthly limit</span><span class="amount">€2,140 <span class="muted">of €4,000</span></span></div>
+          <div class="progress" style="--value: 54%"><span class="progress-fill"></span></div>
+        </div>
+      </section>
+
+      <section class="card span-5 reveal" aria-labelledby="balances-title">
+        <header class="card-header">
+          <h2 class="card-title" id="balances-title">Balances</h2>
+          <span class="label">24h</span>
+        </header>
+        <ul class="list" data-balances></ul>
+      </section>
+
+      <section class="card span-7 exchange reveal" id="exchange" aria-labelledby="fx-title">
+        <header class="card-header" style="margin-bottom: 0">
+          <h2 class="card-title" id="fx-title">Exchange</h2>
+          <button class="btn btn-sm btn-ghost" type="button" data-refresh><svg class="icon"><use href="#i-refresh" /></svg>Refresh rate</button>
+        </header>
+        <div class="field">
+          <span class="field-label">You send</span>
+          <div class="fx-row">
+            <input class="input input-amount" data-fx-amount inputmode="decimal" value="500.00" aria-label="Amount to send" />
+            <span class="select"><select class="input" data-fx-from aria-label="From currency"><option>EUR</option><option>USD</option><option>GBP</option></select></span>
+          </div>
+        </div>
+        <button class="btn btn-icon btn-glass swap" type="button" aria-label="Swap currencies" data-swap><svg class="icon"><use href="#i-swap" /></svg></button>
+        <div class="field">
+          <span class="field-label">They receive</span>
+          <div class="fx-row">
+            <input class="input input-amount" data-fx-result readonly aria-label="Amount received" value="541.20" />
+            <span class="select"><select class="input" data-fx-to aria-label="To currency"><option>USD</option><option>EUR</option><option>GBP</option></select></span>
+          </div>
+        </div>
+        <div class="rate" data-rate>
+          <span class="mono" data-rate-text>1 EUR = 1.0824 USD · no fee under €2,000</span>
+          <span class="badge badge-soft" data-tone="accent">Mid-market</span>
+        </div>
+        <button class="btn btn-secondary btn-block" type="button" data-exchange>Exchange €500.00</button>
+      </section>
+
+      <section class="card span-8 reveal" aria-labelledby="act-title">
+        <header class="card-header">
+          <h2 class="card-title" id="act-title">Activity</h2>
+          <a class="link" href="#overview">See all activity</a>
+        </header>
+        <div data-activity></div>
+      </section>
+
+      <section class="card span-4 reveal" aria-labelledby="ins-title">
+        <header class="card-header">
+          <h2 class="card-title" id="ins-title">Spending</h2>
+          <span class="label">December</span>
+        </header>
+        <div class="donut-wrap">
+          <div class="donut">
+            <svg viewBox="0 0 120 120" data-donut role="img" aria-label="Spending by category"></svg>
+            <div class="donut-center"><span class="label">Spent</span><span class="amount" style="font-size: 22px">€2,140</span></div>
+          </div>
+          <ul class="legend" data-legend></ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- UI kit view -->
+    <main class="page" data-view="kit" hidden>
+      <header class="kit-head span-12">
+        <p class="label">Fluid Glass · UI kit</p>
+        <h1>Every component, straight from the files</h1>
+        <p class="muted">Rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+      </header>
+
+      <section class="card span-12">
+        <header class="card-header"><h2 class="card-title">Tokens in this mode</h2><span class="badge badge-outline" data-mode-label>Light</span></header>
+        <div class="swatches" data-tokens></div>
+      </section>
+
+      <section class="card rim span-6">
+        <header class="card-header"><h2 class="card-title">Type</h2><span class="muted">System UI · JetBrains Mono</span></header>
+        <div class="kit-body">
+          <div class="type-sample"><span class="label">display · 64</span><span class="type-display amount-chroma">€18,402</span></div>
+          <div class="type-sample"><span class="label">h1 · 36</span><span class="type-h1">Wallet</span></div>
+          <div class="type-sample"><span class="label">h2 · 24</span><span class="type-h2">Balances</span></div>
+          <div class="type-sample"><span class="label">body · 16</span><span class="type-body">Exchange at the mid-market rate with no fee under €2,000 a month.</span></div>
+          <div class="type-sample"><span class="label">label · 12 caps</span><span class="type-label">Total balance</span></div>
+          <div class="type-sample"><span class="label">mono · 13</span><span class="type-mono">1 EUR = 1.0824 USD · 14:02:11</span></div>
+        </div>
+      </section>
+
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Buttons</h2><span class="muted">One filled blue per view</span></header>
+        <div class="kit-body">
+          <div class="kit-row">
+            <button class="btn btn-primary" type="button">Send</button>
+            <button class="btn btn-secondary" type="button">Request</button>
+            <button class="btn btn-glass" type="button">Exchange</button>
+            <button class="btn btn-ghost" type="button">Cancel</button>
+          </div>
+          <div class="kit-row">
+            <button class="btn btn-primary btn-sm" type="button">Pay</button>
+            <button class="btn btn-secondary btn-sm" type="button">Export</button>
+            <button class="btn btn-icon btn-glass" type="button" aria-label="Swap"><svg class="icon"><use href="#i-swap" /></svg></button>
+            <button class="btn btn-primary" type="button" disabled>Send</button>
+          </div>
+          <p class="muted" style="font-size: 14px">Links are ink with a blue underline: <a class="link" href="#kit">See all activity</a></p>
+        </div>
+      </section>
+
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Inputs</h2><span class="muted">Label above, ring on focus</span></header>
+        <div class="kit-body">
+          <label class="field"><span class="field-label">Recipient</span><input class="input" placeholder="Name, email or IBAN" /><span class="field-hint">We confirm the name before you send.</span></label>
+          <label class="field"><span class="field-label">Amount</span><span class="input-group"><input class="input input-amount" value="25,000.00" aria-invalid="true" /><span class="input-suffix">EUR</span></span><span class="field-error">That is more than your EUR balance (€12,480.22).</span></label>
+          <label class="field"><span class="field-label">Balance</span><span class="select"><select class="input"><option>EUR · Euro</option><option>USD · US dollar</option></select></span></label>
+        </div>
+      </section>
+
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Selection</h2><span class="muted">Morphing pill, chips, switches</span></header>
+        <div class="kit-body">
+          <div class="segmented" role="tablist" aria-label="Range" style="--count: 4; --index: 1" data-segmented>
+            <button class="segment" role="tab" aria-selected="false">1D</button>
+            <button class="segment" role="tab" aria-selected="true">1W</button>
+            <button class="segment" role="tab" aria-selected="false">1M</button>
+            <button class="segment" role="tab" aria-selected="false">1Y</button>
+          </div>
+          <div class="kit-row" data-chips>
+            <button class="chip" type="button" aria-pressed="true">EUR</button>
+            <button class="chip" type="button" aria-pressed="false">USD</button>
+            <button class="chip" type="button" aria-pressed="false">GBP</button>
+            <button class="chip" type="button" aria-pressed="false">JPY</button>
+          </div>
+          <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Round up card payments</label>
+          <label class="switch"><input type="checkbox" role="switch" /><span class="switch-track"></span>Auto-convert incoming USD</label>
+        </div>
+      </section>
+
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Status</h2><span class="muted">Badges, progress, rings, skeletons</span></header>
+        <div class="kit-body">
+          <div class="kit-row">
+            <span class="badge badge-soft">Card</span>
+            <span class="badge badge-soft" data-tone="accent">Mid-market</span>
+            <span class="badge badge-soft" data-tone="success">Received</span>
+            <span class="badge badge-soft" data-tone="warning">Pending</span>
+            <span class="badge badge-soft" data-tone="destructive">Declined</span>
+            <span class="badge badge-solid" data-tone="accent">New</span>
+          </div>
+          <div class="progress" style="--value: 64%"><span class="progress-fill"></span></div>
+          <div class="kit-row" style="gap: 24px">
+            <svg class="ring" viewBox="0 0 120 120" style="--value: 64; width: 84px; height: 84px"><circle class="ring-track" cx="60" cy="60" r="52" /><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" /></svg>
+            <div style="display: grid; gap: 8px; flex: 1"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 45%; height: 14px"></span><span class="skeleton" style="width: 55%; height: 14px"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Alerts</h2><span class="muted">Plain words, one icon</span></header>
+        <div class="kit-body">
+          <div class="alert"><span class="alert-icon"><svg class="icon"><use href="#i-zap" /></svg></span><div class="alert-body"><b>Rate alert hit</b><span>EUR → USD reached 1.0824</span></div></div>
+          <div class="alert" data-tone="warning"><span class="alert-icon"><svg class="icon"><use href="#i-alert" /></svg></span><div class="alert-body"><b>Fee-free limit at 92%</b><span>€160 left this month</span></div></div>
+          <div class="alert" data-tone="success"><span class="alert-icon"><svg class="icon"><use href="#i-check" /></svg></span><div class="alert-body"><b>Salary received</b><span>+€4,200.00 to EUR</span></div></div>
+          <div class="alert" data-tone="destructive"><span class="alert-icon"><svg class="icon"><use href="#i-x" /></svg></span><div class="alert-body"><b>Payment declined</b><span>Card frozen at 13:40</span></div></div>
+        </div>
+      </section>
+
+      <section class="card span-6">
+        <header class="card-header"><h2 class="card-title">Overlays</h2><span class="muted">Dialog and toast</span></header>
+        <div class="kit-row">
+          <button class="btn btn-secondary" type="button" data-open="send">Open dialog</button>
+          <button class="btn btn-glass" type="button" data-toast="€500.00 exchanged to $541.20">Show toast</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav nav-bar tabbar" aria-label="Mobile">
+      <a class="nav-link" href="#overview" data-nav="overview" aria-label="Wallet"><svg class="icon"><use href="#i-wallet" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Cards"><svg class="icon"><use href="#i-card" /></svg></a>
+      <a class="nav-link" href="#exchange" aria-label="Exchange"><svg class="icon"><use href="#i-transfer" /></svg></a>
+      <a class="nav-link" href="#overview" aria-label="Insights"><svg class="icon"><use href="#i-pie" /></svg></a>
+      <a class="nav-link" href="#kit" data-nav="kit" aria-label="UI kit"><svg class="icon"><use href="#i-palette" /></svg></a>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-send" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="send-title" novalidate>
+        <div class="dialog-head">
+          <div><p class="label">From EUR balance</p><h2 id="send-title">Send money</h2></div>
+          <button class="btn btn-icon btn-sm btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="dialog-form">
+          <label class="field"><span class="field-label">Recipient</span><input class="input" id="send-to" value="Lena Ortiz · ES91 2100 0418" /></label>
+          <label class="field"><span class="field-label">Amount</span><span class="input-group"><input class="input input-amount" id="send-amount" inputmode="decimal" value="120.00" /><span class="input-suffix">EUR</span></span><span class="field-hint" id="send-hint">Available €12,480.22 · arrives in seconds</span></label>
+          <label class="field"><span class="field-label">Note</span><input class="input" placeholder="Concert tickets" /></label>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+            <button class="btn btn-primary" type="submit" data-send-label>Send €120.00</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Merilune · Fluid Glass demo': 'Merilune · demo de Fluid Glass',
+          Main: 'Principal',
+          Wallet: 'Billetera',
+          Cards: 'Tarjetas',
+          Payments: 'Pagos',
+          Insights: 'Análisis',
+          'UI kit': 'Kit de UI',
+          Notifications: 'Notificaciones',
+          'USD rate alert: 1.0824 reached': 'Alerta de tipo de cambio USD: 1.0824 alcanzado',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Total balance · 4 currencies': 'Saldo total · 4 divisas',
+          'Display currency': 'Divisa mostrada',
+          '+€1,186.40 this month': '+€1,186.40 este mes',
+          'Rates 14:02 CET': 'Tipos 14:02 CET',
+          'Balance over 30 days, rising': 'Saldo de 30 días, al alza',
+          Send: 'Enviar',
+          Request: 'Solicitar',
+          'Payment link copied': 'Enlace de pago copiado',
+          Exchange: 'Cambiar',
+          'Prism card': 'Tarjeta Prism',
+          'Merilune Prism': 'Merilune Prism',
+          Active: 'Activa',
+          'Freeze card': 'Congelar tarjeta',
+          'Contactless payments': 'Pagos sin contacto',
+          'Card frozen. Unfreeze any time.': 'Tarjeta congelada. Descongélala cuando quieras.',
+          'Card unfrozen': 'Tarjeta descongelada',
+          'Monthly limit': 'Límite mensual',
+          'of €4,000': 'de €4,000',
+          Balances: 'Saldos',
+          '24h': '24h',
+          Euro: 'Euro',
+          'US dollar': 'Dólar estadounidense',
+          'British pound': 'Libra esterlina',
+          'Japanese yen': 'Yen japonés',
+          'Main balance': 'Saldo principal',
+          'Refresh rate': 'Actualizar tipo',
+          'You send': 'Envías',
+          'Amount to send': 'Importe a enviar',
+          'From currency': 'Divisa de origen',
+          'Swap currencies': 'Intercambiar divisas',
+          'They receive': 'Recibe',
+          'Amount received': 'Importe recibido',
+          'To currency': 'Divisa de destino',
+          'Mid-market': 'Tipo medio',
+          Activity: 'Actividad',
+          'See all activity': 'Ver toda la actividad',
+          Merchant: 'Comercio',
+          Status: 'Estado',
+          Amount: 'Importe',
+          Strumhaus: 'Strumhaus',
+          'Lena Ortiz': 'Lena Ortiz',
+          Aeromiralda: 'Aeromiralda',
+          'Despensa Valverde': 'Despensa Valverde',
+          'Molienda Norte': 'Molienda Norte',
+          'Subscriptions · Today': 'Suscripciones · Hoy',
+          'Transfer · Today': 'Transferencia · Hoy',
+          'Travel · Dec 10': 'Viajes · 10 dic',
+          'Groceries · Dec 9': 'Supermercado · 9 dic',
+          'Coffee · Dec 9': 'Café · 9 dic',
+          Completed: 'Completado',
+          Received: 'Recibido',
+          Pending: 'Pendiente',
+          Spending: 'Gastos',
+          December: 'diciembre',
+          'Spending by category': 'Gastos por categoría',
+          Spent: 'Gastado',
+          Travel: 'Viajes',
+          Food: 'Comida',
+          Bills: 'Facturas',
+          Fun: 'Ocio',
+          'Fluid Glass · UI kit': 'Fluid Glass · Kit de UI',
+          'Every component, straight from the files': 'Cada componente, directo de los archivos',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see both modes.':
+            'Renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Light: 'Claro',
+          Dark: 'Oscuro',
+          Type: 'Tipo',
+          'System UI · JetBrains Mono': 'UI del sistema · JetBrains Mono',
+          'display · 64': 'display · 64',
+          'h1 · 36': 'h1 · 36',
+          'h2 · 24': 'h2 · 24',
+          'body · 16': 'body · 16',
+          'label · 12 caps': 'label · 12 mayúsculas',
+          'mono · 13': 'mono · 13',
+          'Exchange at the mid-market rate with no fee under €2,000 a month.':
+            'Cambia al tipo medio de mercado sin comisión por debajo de €2,000 al mes.',
+          'Total balance': 'Saldo total',
+          '1 EUR = 1.0824 USD · 14:02:11': '1 EUR = 1.0824 USD · 14:02:11',
+          Buttons: 'Botones',
+          'One filled blue per view': 'Un solo azul relleno por vista',
+          Cancel: 'Cancelar',
+          Pay: 'Pagar',
+          Export: 'Exportar',
+          Swap: 'Intercambiar',
+          'Links are ink with a blue underline:': 'Los enlaces son tinta con subrayado azul:',
+          Inputs: 'Campos',
+          'Label above, ring on focus': 'Etiqueta arriba, anillo al enfocar',
+          Recipient: 'Destinatario',
+          'Name, email or IBAN': 'Nombre, correo o IBAN',
+          'We confirm the name before you send.': 'Confirmamos el nombre antes de que envíes.',
+          Balance: 'Saldo',
+          'EUR · Euro': 'EUR · Euro',
+          'USD · US dollar': 'USD · Dólar estadounidense',
+          Selection: 'Selección',
+          'Morphing pill, chips, switches': 'Píldora que se transforma, chips e interruptores',
+          Range: 'Rango',
+          'Round up card payments': 'Redondear pagos con tarjeta',
+          'Auto-convert incoming USD': 'Convertir automáticamente los USD entrantes',
+          'Badges, progress, rings, skeletons': 'Insignias, progreso, anillos y esqueletos',
+          Card: 'Tarjeta',
+          Declined: 'Rechazado',
+          New: 'Nuevo',
+          Alerts: 'Alertas',
+          'Plain words, one icon': 'Palabras claras, un icono',
+          'Rate alert hit': 'Alerta de tipo alcanzada',
+          'EUR → USD reached 1.0824': 'EUR → USD alcanzó 1.0824',
+          'Fee-free limit at 92%': 'Límite sin comisión al 92%',
+          '€160 left this month': 'Te quedan €160 este mes',
+          'Salary received': 'Nómina recibida',
+          '+€4,200.00 to EUR': '+€4,200.00 a EUR',
+          'Payment declined': 'Pago rechazado',
+          'Card frozen at 13:40': 'Tarjeta congelada a las 13:40',
+          Overlays: 'Superposiciones',
+          'Dialog and toast': 'Diálogo y aviso',
+          'Open dialog': 'Abrir diálogo',
+          'Show toast': 'Mostrar aviso',
+          Mobile: 'Móvil',
+          'From EUR balance': 'Desde el saldo en EUR',
+          'Send money': 'Enviar dinero',
+          Close: 'Cerrar',
+          Note: 'Nota',
+          'Concert tickets': 'Entradas de concierto',
+        };
+        const ES_PATTERNS = [
+          [/^(1 [A-Z]{3} = [\d.]+ [A-Z]{3}) · no fee under €2,000$/, '$1 · sin comisión por debajo de €2,000'],
+          [/^(1 [A-Z]{3} = [\d.]+ [A-Z]{3})$/, '$1'],
+          [/^Exchange (\S+)$/, 'Cambiar $1'],
+          [/^Send (\S+)$/, 'Enviar $1'],
+          [/^(\S+) exchanged to (.+)$/, '$1 cambiados a $2'],
+          [/^(\S+) sent to (.+)$/, '$1 enviados a $2'],
+          [/^That is more than your EUR balance \((.+)\)\.$/, 'Supera tu saldo en EUR ($1).'],
+          [/^Available (.+) · arrives in seconds$/, 'Disponible $1 · llega en segundos'],
+          [/^Travel (\d+%)$/, 'Viajes $1'],
+          [/^Food (\d+%)$/, 'Comida $1'],
+          [/^Bills (\d+%)$/, 'Facturas $1'],
+          [/^Fun (\d+%)$/, 'Ocio $1'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const fmt = (v, cur = 'EUR') => v.toLocaleString('en-US', { style: 'currency', currency: cur, minimumFractionDigits: 2 });
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (msg) => {
+          toastEl.textContent = msg;
+          toastEl.classList.add('is-in');
+          clearTimeout(timer);
+          timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600);
+        };
+        document.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-toast]');
+          if (t) toast(t.dataset.toast);
+        });
+
+        const io = new IntersectionObserver((entries) => entries.forEach((en) => en.isIntersecting && (en.target.classList.add('is-in'), io.unobserve(en.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => {
+          el.style.setProperty('--reveal-index', String(i % 6));
+          io.observe(el);
+        });
+
+        const showView = () => {
+          if (location.hash === '#exchange') return;
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Segmented controls: the pill morphs to the selected index */
+        const RATES = { EUR: 1, USD: 1.0824, GBP: 0.8571, JPY: 163.2 };
+        const TOTAL_EUR = 18402.36;
+        $$('[data-segmented]').forEach((group) =>
+          group.addEventListener('click', (e) => {
+            const seg = e.target.closest('.segment');
+            if (!seg) return;
+            const items = $$('.segment', group);
+            items.forEach((s) => s.setAttribute('aria-selected', String(s === seg)));
+            group.style.setProperty('--index', String(items.indexOf(seg)));
+            if (seg.dataset.currency) {
+              const [whole, cents] = fmt(TOTAL_EUR * RATES[seg.dataset.currency], seg.dataset.currency).split('.');
+              $('[data-total]').innerHTML = `${whole}<span class="amount-minor">.${cents}</span>`;
+            }
+          }),
+        );
+        $$('[data-chips]').forEach((g) => g.addEventListener('click', (e) => {
+          const c = e.target.closest('.chip');
+          if (c) c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
+        }));
+
+        /* Balance line, 30 days */
+        const walk = (seed, n, start, drift, vol) => {
+          let s = seed;
+          const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
+          const out = [start];
+          for (let i = 1; i < n; i += 1) out.push(out[i - 1] * (1 + drift + r() * vol));
+          return out;
+        };
+        (function drawBalance(el) {
+          const data = walk(11, 30, 17200, 0.0024, 0.02);
+          const W = 640, H = 170, min = Math.min(...data), max = Math.max(...data);
+          const pts = data.map((v, i) => [(i / 29) * W, 10 + (1 - (v - min) / (max - min)) * (H - 20)]);
+          const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+          const [lx, ly] = pts[pts.length - 1];
+          el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balance over 30 days, rising"><polygon class="chart-area" points="0,${H} ${line} ${W},${H}" /><polyline class="chart-line" points="${line}" /><circle class="chart-dot" cx="${lx}" cy="${ly}" r="5" /></svg>`;
+        })($('#balance-chart'));
+
+        /* Currency balances */
+        const balances = [
+          ['EUR', 'Euro', 12480.22, 0.0, 3],
+          ['USD', 'US dollar', 3920.1, 0.42, 5],
+          ['GBP', 'British pound', 1140.55, -0.18, 7],
+          ['JPY', 'Japanese yen', 98400, 0.61, 9],
+        ];
+        $('[data-balances]').innerHTML = balances
+          .map(([code, name, value, change, seed]) => {
+            const pts = walk(seed, 20, 1, change / 2000, 0.01);
+            const mn = Math.min(...pts), mx = Math.max(...pts);
+            const line = pts.map((v, i) => `${((i / 19) * 90).toFixed(1)},${(26 - ((v - mn) / (mx - mn || 1)) * 24).toFixed(1)}`).join(' ');
+            const up = change >= 0;
+            return `<li class="list-row fx-balance"><span class="flag">${code}</span><span><b class="list-row-title">${name}</b><span class="list-row-meta mono">${code === 'EUR' ? 'Main balance' : `1 EUR = ${RATES[code]} ${code}`}</span></span><svg class="spark" viewBox="0 0 90 28" preserveAspectRatio="none"><polyline points="${line}" style="stroke: var(--${up ? 'chart-1' : 'chart-2'})" /></svg><span class="quote"><span class="amount">${fmt(value, code)}</span><span class="${up ? 'amount-in' : 'muted'}">${up ? '+' : '−'}${Math.abs(change).toFixed(2)}%</span></span></li>`;
+          })
+          .join('');
+
+        /* Exchange */
+        const amountIn = $('[data-fx-amount]');
+        const resultIn = $('[data-fx-result]');
+        const fromSel = $('[data-fx-from]');
+        const toSel = $('[data-fx-to]');
+        const exchangeBtn = $('[data-exchange]');
+        const calc = () => {
+          const v = Number(amountIn.value.replace(/[^0-9.]/g, '')) || 0;
+          const rate = RATES[toSel.value] / RATES[fromSel.value];
+          resultIn.value = (v * rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          $('[data-rate-text]').textContent = `1 ${fromSel.value} = ${rate.toFixed(4)} ${toSel.value} · no fee under €2,000`;
+          exchangeBtn.textContent = `Exchange ${fmt(v, fromSel.value)}`;
+        };
+        [amountIn, fromSel, toSel].forEach((el) => el.addEventListener('input', calc));
+        $('[data-swap]').addEventListener('click', (e) => {
+          e.currentTarget.classList.toggle('is-turned');
+          [fromSel.value, toSel.value] = [toSel.value, fromSel.value];
+          calc();
+        });
+        $('[data-refresh]').addEventListener('click', () => {
+          const rate = $('[data-rate]');
+          const html = rate.innerHTML;
+          rate.innerHTML = '<span class="skeleton" style="width: 62%; height: 14px"></span><span class="skeleton" style="width: 90px; height: 22px"></span>';
+          setTimeout(() => {
+            rate.innerHTML = html;
+            calc();
+          }, 900);
+        });
+        exchangeBtn.addEventListener('click', () => toast(`${fmt(Number(amountIn.value.replace(/[^0-9.]/g, '')) || 0, fromSel.value)} exchanged to ${toSel.value}`));
+        calc();
+
+        /* Activity: skeleton first, then rows */
+        const activity = $('[data-activity]');
+        activity.innerHTML = Array.from({ length: 5 }, () => '<div class="sk-row"><span class="skeleton" style="width: 40px; height: 40px; border-radius: var(--radius-md)"></span><span class="skeleton" style="width: 60%; height: 14px"></span><span class="skeleton" style="height: 14px"></span></div>').join('');
+        const rows = [
+          ['i-music', 'Strumhaus', 'Subscriptions · Today', 'Completed', '', '−€10.99', 'amount-out'],
+          ['i-user', 'Lena Ortiz', 'Transfer · Today', 'Received', 'success', '+€86.00', 'amount-in'],
+          ['i-plane', 'Aeromiralda', 'Travel · Dec 10', 'Pending', 'warning', '−$412.80', 'amount-pending'],
+          ['i-cart', 'Despensa Valverde', 'Groceries · Dec 9', 'Completed', '', '−€58.42', 'amount-out'],
+          ['i-coffee', 'Molienda Norte', 'Coffee · Dec 9', 'Completed', '', '−€4.20', 'amount-out'],
+        ];
+        setTimeout(() => {
+          activity.innerHTML = `<div class="table-wrap"><table class="table"><thead><tr><th>Merchant</th><th class="hide-sm">Status</th><th class="num">Amount</th></tr></thead><tbody>${rows
+            .map(([icon, name, meta, status, tone, amount, cls]) => `<tr><td><div class="merchant"><span class="icon-tile"><svg class="icon"><use href="#${icon}" /></svg></span><div><b>${name}</b><span>${meta}</span></div></div></td><td class="hide-sm"><span class="badge badge-soft" ${tone ? `data-tone="${tone}"` : ''}>${status}</span></td><td class="num"><span class="amount ${cls}">${amount}</span></td></tr>`)
+            .join('')}</tbody></table></div>`;
+        }, 700);
+
+        /* Spending donut */
+        const spend = [
+          ['Travel', 34, 'var(--chart-1)'],
+          ['Food', 26, 'var(--chart-2)'],
+          ['Bills', 22, 'var(--chart-3)'],
+          ['Fun', 18, 'var(--chart-5)'],
+        ];
+        let off = 0;
+        $('[data-donut]').innerHTML = `<circle cx="60" cy="60" r="46" style="stroke: color-mix(in oklab, var(--foreground) 8%, transparent)" />${spend
+          .map(([n, p, c]) => {
+            const s = `<circle cx="60" cy="60" r="46" pathLength="100" style="stroke:${c}" stroke-dasharray="${p - 4} ${104 - p}" stroke-dashoffset="${-off - 2}"><title>${n} ${p}%</title></circle>`;
+            off += p;
+            return s;
+          })
+          .join('')}`;
+        $('[data-legend]').innerHTML = spend.map(([n, p, c]) => `<li><span><i style="background:${c}"></i>${n}</span><span class="amount">${p}%</span></li>`).join('');
+
+        /* Prism card tilts toward the pointer */
+        const metal = $('[data-metal]');
+        if (!reduce && matchMedia('(pointer: fine)').matches) {
+          metal.addEventListener('pointermove', (e) => {
+            const r = metal.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width;
+            const y = (e.clientY - r.top) / r.height;
+            metal.style.setProperty('--ry', `${(x - 0.5) * 14}deg`);
+            metal.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
+            metal.style.setProperty('--px', `${x * 100}%`);
+            metal.style.setProperty('--py', `${y * 100}%`);
+          });
+          metal.addEventListener('pointerleave', () => ['--rx', '--ry'].forEach((p) => metal.style.setProperty(p, '0deg')));
+        }
+        $('[data-freeze]').addEventListener('change', (e) => {
+          metal.classList.toggle('is-frozen', e.target.checked);
+          toast(e.target.checked ? 'Card frozen. Unfreeze any time.' : 'Card unfrozen');
+        });
+
+        /* Dialog */
+        let last = null;
+        const open = (id) => {
+          const o = $(`#dialog-${id}`);
+          last = document.activeElement;
+          o.hidden = false;
+          requestAnimationFrame(() => o.classList.add('is-open'));
+          setTimeout(() => $('#send-amount').focus(), 60);
+        };
+        const close = (o) => {
+          o.classList.remove('is-open');
+          setTimeout(() => {
+            o.hidden = true;
+            last?.focus();
+          }, 320);
+        };
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => {
+          const o = $('.dialog-overlay.is-open');
+          if (e.key === 'Escape' && o) close(o);
+        });
+        const sendAmount = $('#send-amount');
+        const AVAILABLE = 12480.22;
+        const validate = () => {
+          const v = Number(sendAmount.value.replace(/[^0-9.]/g, '')) || 0;
+          const bad = v <= 0 || v > AVAILABLE;
+          sendAmount.setAttribute('aria-invalid', String(bad));
+          $('#send-hint').className = bad ? 'field-error' : 'field-hint';
+          $('#send-hint').textContent = v > AVAILABLE ? `That is more than your EUR balance (${fmt(AVAILABLE)}).` : `Available ${fmt(AVAILABLE)} · arrives in seconds`;
+          $('[data-send-label]').textContent = `Send ${fmt(v)}`;
+          return !bad && v;
+        };
+        sendAmount.addEventListener('input', validate);
+        $('#dialog-send form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const v = validate();
+          if (!v) return sendAmount.focus();
+          close($('#dialog-send'));
+          toast(`${fmt(v)} sent to ${$('#send-to').value.split(' · ')[0]}`);
+        });
+
+        /* UI kit tokens */
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'secondary', 'accent', 'structure', 'border', 'ring', 'destructive', 'success', 'warning', 'bleed-1', 'bleed-2', 'bleed-3', 'sheen', 'chroma-r', 'chroma-c', 'chart-1', 'chart-2', 'chart-3', 'chart-5'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        showView();
+      })();
+    </script>
+  </body>
+</html>

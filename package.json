@@ -1,0 +1,22 @@
+{
+  "name": "ui-design-library",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local library of DESIGN.md design systems, each with tokens, components and a live demo.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "check": "node scripts/check.js",
+    "new": "node scripts/new.js",
+    "sync": "node scripts/sync.js",
+    "qa": "node scripts/qa.js",
+    "shot": "node scripts/shot.js",
+    "contrast": "node scripts/contrast.js",
+    "design": "node scripts/design.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,931 @@
+/* Spatial Relief, components.css
+ * Component recipes for designs/spatial-relief. Load after tokens.css.
+ * Spatial UI structure in a neumorphic material: light from the top left, nothing moves in space.
+ * Every rule reads tokens only, so light and dark mode need no extra code.
+ */
+
+/* ==========================================================================
+   Environment
+   <div class="environment" aria-hidden="true"><span></span><span></span></div>  <!-- first child of <body>: a clay room with embossed ridges, never a flat background -->
+   ========================================================================== */
+.environment {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 70% 58%, color-mix(in oklab, var(--env-horizon) 70%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--env-sky) 0%, var(--env-horizon) 62%, var(--env-ground) 100%);
+}
+.environment::before {
+  content: "";
+  position: absolute;
+  top: 12%;
+  right: 18%;
+  width: 104px;
+  height: 104px;
+  border-radius: var(--radius-full);
+  background: var(--env-horizon);
+  box-shadow: var(--shadow-md);
+}
+.environment span {
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: 0;
+  filter: drop-shadow(-3px -4px 5px var(--relief-light)) drop-shadow(6px 8px 12px var(--relief-dark));
+}
+.environment span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--env-ground);
+}
+.environment span:nth-child(1) {
+  height: 46%;
+}
+.environment span:nth-child(1)::before {
+  clip-path: polygon(0 62%, 9% 38%, 18% 52%, 30% 22%, 41% 46%, 52% 30%, 63% 50%, 74% 18%, 86% 44%, 100% 28%, 100% 100%, 0 100%);
+}
+.environment span:nth-child(2) {
+  height: 30%;
+}
+.environment span:nth-child(2)::before {
+  clip-path: polygon(0 52%, 12% 30%, 24% 58%, 37% 36%, 50% 62%, 64% 34%, 78% 56%, 90% 38%, 100% 50%, 100% 100%, 0 100%);
+}
+
+/* ==========================================================================
+   Icon
+   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart" /></svg>  <!-- Lucide paths · icon-sm -->
+   ========================================================================== */
+.icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-sm {
+  width: 18px;
+  height: 18px;
+}
+
+/* ==========================================================================
+   Window
+   <div class="scene"><section class="window"><header class="window-bar">…</header>…</section><span class="window-grabber"></span></div>  <!-- window-side for a secondary window: smaller padding, lower relief -->
+   ========================================================================== */
+.scene {
+  position: relative;
+}
+.window {
+  position: relative;
+  background: var(--clay);
+  color: var(--foreground);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 32px;
+}
+.window-side {
+  padding: 26px;
+  box-shadow: var(--shadow-md);
+}
+.window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.window-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-leading);
+  font-weight: var(--type-h1-weight);
+  letter-spacing: var(--type-h1-tracking);
+}
+.window-grabber {
+  display: block;
+  width: 120px;
+  height: 8px;
+  margin: 18px auto 0;
+  border-radius: var(--radius-full);
+  background: var(--clay);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   Ornament
+   <nav class="ornament ornament-vertical"><a class="ornament-item" aria-current="page" aria-label="Net worth">…</a>…</nav>  <!-- a raised pill outside its window; the current item presses in -->
+   ========================================================================== */
+.ornament {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius-full);
+  background: var(--clay);
+  box-shadow: var(--shadow-md);
+}
+.ornament-vertical {
+  flex-direction: column;
+}
+.ornament-item {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-instant) var(--ease-standard);
+}
+.ornament-item:hover {
+  background: var(--hover-light);
+  color: var(--foreground);
+}
+.ornament-item[aria-current="page"],
+.ornament-item[aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--active);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+}
+.ornament-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Platter
+   <article class="card"><header class="card-header"><h3 class="card-title">Investments</h3></header>…</article>  <!-- a pressed well inside a window -->
+   ========================================================================== */
+.card {
+  position: relative;
+  min-width: 0;
+  background: var(--muted);
+  color: var(--foreground);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: inset 4px 4px 10px var(--relief-dark), inset -4px -4px 10px var(--relief-light);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-leading);
+  font-weight: var(--type-h3-weight);
+  letter-spacing: var(--type-h3-tracking);
+}
+
+/* ==========================================================================
+   Structure surface
+   <span class="surface-structure">…</span>  <!-- inverted ink/white surface for the toast and selected segments -->
+   ========================================================================== */
+.surface-structure {
+  --foreground: var(--structure-foreground);
+  --muted-foreground: var(--structure-muted);
+  background: var(--structure);
+  color: var(--structure-foreground);
+}
+
+/* ==========================================================================
+   Button
+   <button class="btn btn-primary">Add contribution</button>  <!-- btn-secondary (raised clay) · btn-ghost · btn-sm · btn-icon · btn-block -->
+   ========================================================================== */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-instant) var(--ease-standard);
+}
+.btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 4px 4px 12px var(--relief-dark);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 90%, var(--primary-foreground));
+}
+.btn-primary:active:not(:disabled) {
+  box-shadow: inset 2px 2px 6px color-mix(in oklab, var(--primary-foreground) 35%, transparent);
+}
+.btn-secondary {
+  background: var(--clay);
+  box-shadow: var(--shadow-sm);
+}
+.btn-secondary:hover:not(:disabled) {
+  color: var(--active);
+}
+.btn-secondary:active:not(:disabled),
+.btn-secondary[aria-pressed="true"] {
+  color: var(--active);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+}
+.btn-ghost {
+  color: var(--muted-foreground);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--hover-light);
+  color: var(--foreground);
+}
+.btn-sm {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+.btn-block {
+  width: 100%;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.btn:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Field & input
+   <label class="field"><span class="field-label">Monthly contribution</span><input class="input" /><span class="field-hint">…</span></label>  <!-- a pressed well; aria-invalid="true" + field-error -->
+   ========================================================================== */
+.field {
+  display: grid;
+  gap: 8px;
+}
+.field-label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.field-hint {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.field-error {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--destructive);
+}
+.input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 20px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  color: var(--foreground);
+  background: var(--muted);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+  outline: none;
+}
+.input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+.input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light), inset 0 0 0 2px var(--destructive);
+}
+.input:disabled {
+  opacity: 0.5;
+}
+@media (forced-colors: active) {
+  .input {
+    border: 1px solid var(--input);
+  }
+}
+
+/* ==========================================================================
+   Select
+   <div class="select"><select class="input"><option>Moderate</option></select></div>
+   ========================================================================== */
+.select {
+  position: relative;
+}
+.select .input {
+  padding-right: 48px;
+  appearance: none;
+  cursor: pointer;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid var(--muted-foreground);
+  border-bottom: 1.75px solid var(--muted-foreground);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Segmented control
+   <div class="segmented" role="tablist"><button class="segment" role="tab" aria-selected="true">1Y</button>…</div>  <!-- a pressed groove; the selected segment inverts in place, no sliding thumb -->
+   ========================================================================== */
+.segmented {
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 3px 3px 7px var(--relief-dark), inset -3px -3px 7px var(--relief-light);
+}
+.segment {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard);
+}
+.segment:hover {
+  color: var(--foreground);
+}
+.segment[aria-selected="true"] {
+  background: var(--structure);
+  color: var(--structure-foreground);
+  box-shadow: 2px 2px 6px var(--relief-dark);
+}
+.segment:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Badge
+   <span class="badge badge-soft" data-tone="success">On track</span>  <!-- badge-solid · badge-outline; tones: neutral (default) · active · success · warning · destructive -->
+   ========================================================================== */
+.badge {
+  --tone: var(--foreground);
+  --tone-foreground: var(--background);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.badge[data-tone="active"] {
+  --tone: var(--active);
+  --tone-foreground: var(--background);
+}
+.badge[data-tone="success"] {
+  --tone: var(--success);
+  --tone-foreground: var(--success-foreground);
+}
+.badge[data-tone="warning"] {
+  --tone: var(--warning);
+  --tone-foreground: var(--warning-foreground);
+}
+.badge[data-tone="destructive"] {
+  --tone: var(--destructive);
+  --tone-foreground: var(--destructive-foreground);
+}
+.badge-solid {
+  background: var(--tone);
+  color: var(--tone-foreground);
+}
+.badge-soft {
+  background: color-mix(in oklab, var(--tone) 16%, var(--muted));
+  color: var(--foreground);
+  box-shadow: inset 2px 2px 4px var(--relief-dark), inset -2px -2px 4px var(--relief-light);
+}
+.badge-outline {
+  border: 1px solid var(--input);
+  color: var(--foreground);
+}
+
+/* ==========================================================================
+   Chip
+   <button class="chip" aria-pressed="true">Index funds</button>  <!-- raised; pressed in when selected -->
+   ========================================================================== */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--clay);
+  color: var(--muted-foreground);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  transition: box-shadow var(--duration-instant) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.chip:hover {
+  color: var(--foreground);
+}
+.chip[aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--active);
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Switch
+   <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Auto-invest</label>  <!-- pressed track, raised knob; the knob changes side without sliding -->
+   ========================================================================== */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 3px 3px 6px var(--relief-dark), inset -3px -3px 6px var(--relief-light);
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--clay);
+  box-shadow: 2px 2px 5px var(--relief-dark), -1px -1px 3px var(--relief-light);
+}
+.switch input:checked + .switch-track {
+  background: var(--success);
+}
+.switch input:checked + .switch-track::after {
+  left: auto;
+  right: 4px;
+  background: var(--success-foreground);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   List row
+   <ul class="list"><li class="list-row"><span class="icon-tile">…</span><span><b class="list-row-title">Brokerage</b><span class="list-row-meta">Updated 2 min ago</span></span><span class="amount">$842,300</span></li></ul>  <!-- the list is one pressed well; rows split by hairlines -->
+   ========================================================================== */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  box-shadow: inset 4px 4px 10px var(--relief-dark), inset -4px -4px 10px var(--relief-light);
+}
+.list-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 6px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.list-row + .list-row {
+  border-top: 1px solid var(--border);
+}
+.list-row:hover {
+  background: var(--hover-light);
+}
+.list-row-title {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.list-row-meta {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icon-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--clay);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+}
+.icon-tile .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ==========================================================================
+   Amount
+   <span class="amount">$2,418,960<span class="amount-minor">.00</span></span>  <!-- amount-in · amount-out · amount-pending -->
+   ========================================================================== */
+.amount {
+  font-family: var(--font-figure);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.amount-minor {
+  font-size: 0.55em;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.amount-in {
+  color: var(--success);
+}
+.amount-out {
+  color: var(--foreground);
+}
+.amount-pending {
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Stat
+   <div class="stat"><span class="stat-label">Net worth</span><span class="stat-value">$2.42M</span><span class="stat-delta" data-trend="up">+$48,210 this year</span></div>
+   ========================================================================== */
+.stat {
+  display: grid;
+  gap: 4px;
+}
+.stat-label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.stat-value {
+  font-family: var(--font-figure);
+  font-size: var(--type-h2-size);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.stat-delta[data-trend="up"] {
+  color: var(--success);
+}
+
+/* ==========================================================================
+   Progress
+   <div class="progress" role="progressbar" aria-valuenow="62" style="--value: 62%"><span class="progress-fill"></span></div>  <!-- a pressed track; data-tone: warning · success -->
+   ========================================================================== */
+.progress {
+  height: 14px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 2px 2px 5px var(--relief-dark), inset -2px -2px 5px var(--relief-light);
+}
+.progress-fill {
+  display: block;
+  width: var(--value, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chart-1);
+}
+.progress[data-tone="warning"] .progress-fill {
+  background: var(--warning);
+}
+.progress[data-tone="success"] .progress-fill {
+  background: var(--success);
+}
+
+/* ==========================================================================
+   Ring
+   <svg class="ring" viewBox="0 0 120 120" style="--value: 62"><circle class="ring-track" cx="60" cy="60" r="50" /><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="100" /></svg>
+   ========================================================================== */
+.ring {
+  width: 112px;
+  height: 112px;
+  transform: rotate(-90deg);
+}
+.ring circle {
+  fill: none;
+  stroke-width: 12;
+}
+.ring-track {
+  stroke: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.ring-fill {
+  stroke: var(--chart-1);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--value, 0));
+}
+
+/* ==========================================================================
+   Chart
+   <svg class="chart" viewBox="0 0 900 260"><path class="chart-area" …/><path class="chart-line" …/><circle class="chart-dot" …/></svg>  <!-- place inside a platter; chart-grid · chart-axis · chart-bar -->
+   ========================================================================== */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.chart-axis {
+  fill: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.chart-line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-area {
+  fill: var(--chart-1);
+  opacity: 0.14;
+}
+.chart-bar {
+  fill: var(--chart-1);
+}
+.chart-dot {
+  fill: var(--clay);
+  stroke: var(--active);
+  stroke-width: 3;
+}
+
+/* ==========================================================================
+   Alert
+   <div class="alert" data-tone="warning" role="status"><span class="alert-icon">…</span><div class="alert-body"><b>Rebalance suggested</b><span>…</span></div></div>  <!-- a pressed panel; the tone lives in the icon -->
+   ========================================================================== */
+.alert {
+  --tone: var(--active);
+  --tone-foreground: var(--background);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  box-shadow: inset 3px 3px 8px var(--relief-dark), inset -3px -3px 8px var(--relief-light);
+}
+.alert[data-tone="success"] {
+  --tone: var(--success);
+  --tone-foreground: var(--success-foreground);
+}
+.alert[data-tone="warning"] {
+  --tone: var(--warning);
+  --tone-foreground: var(--warning-foreground);
+}
+.alert[data-tone="destructive"] {
+  --tone: var(--destructive);
+  --tone-foreground: var(--destructive-foreground);
+}
+.alert-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--tone-foreground);
+}
+.alert-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.alert-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.alert-body b {
+  font-weight: 600;
+}
+.alert-body span {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* ==========================================================================
+   Avatar
+   <span class="avatar">AR</span>  <!-- raised clay ring around a pressed face; avatar-sm · avatar-lg -->
+   ========================================================================== */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--clay);
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm), inset 2px 2px 4px var(--relief-dark);
+}
+.avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  font-size: 12px;
+}
+.avatar-lg {
+  width: 60px;
+  height: 60px;
+  font-size: 20px;
+}
+
+/* ==========================================================================
+   Skeleton
+   <span class="skeleton" style="width: 50%; height: 14px"></span>  <!-- a pressed placeholder that fades; never circular spinners -->
+   ========================================================================== */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: inset 2px 2px 4px var(--relief-dark), inset -2px -2px 4px var(--relief-light);
+  animation: skeleton-fade 1.6s var(--ease-standard) infinite alternate;
+}
+@keyframes skeleton-fade {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* ==========================================================================
+   Dialog
+   <div class="dialog-overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">…</div></div>  <!-- a modal window; the environment dims behind it and it only fades in -->
+   ========================================================================== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--overlay);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.dialog-overlay[hidden] {
+  display: none;
+}
+.dialog-overlay.is-open {
+  opacity: 1;
+}
+.dialog {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  background: var(--clay);
+  color: var(--foreground);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 36px;
+}
+
+/* ==========================================================================
+   Toast
+   <div class="toast" role="status" aria-live="polite">Contribution scheduled</div>  <!-- an inverted pill; add is-in to fade it in -->
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 22px;
+  border-radius: var(--radius-full);
+  background: var(--structure);
+  color: var(--structure-foreground);
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.toast.is-in {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Text link
+   <a class="link" href="…">View plan details</a>
+   ========================================================================== */
+.link {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--active);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}

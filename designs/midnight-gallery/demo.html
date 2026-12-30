@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atelier · Midnight Gallery demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100dvh; }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .label { color: var(--muted-foreground); font-family: var(--font-mono); font-size: var(--type-label-size); letter-spacing: var(--type-label-tracking); text-transform: uppercase; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .wrap { width: 100%; max-width: var(--container-max); margin: 0 auto; padding: 0 var(--gutter); }
+
+      .topbar { position: sticky; top: 0; z-index: 100; }
+      .topbar .nav-bar { padding: 12px max(var(--gutter), calc((100% - var(--container-max)) / 2 + var(--gutter))); }
+      .brand { margin-right: auto; font-family: var(--font-display); font-size: 26px; font-weight: 300; letter-spacing: -0.01em; color: var(--foreground); text-decoration: none; }
+      .brand em { font-style: italic; }
+      .nav-links { display: flex; gap: 4px; }
+
+      /* Hero */
+      .hero { padding: 72px 0 200px; }
+      .hero-inner { display: grid; gap: 28px; max-width: 820px; }
+      .hero .subhead { max-width: 52ch; }
+      .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .answer { position: relative; display: grid; gap: 12px; padding: 24px 28px; border: 1px solid var(--glass-edge); border-radius: var(--radius-md); background: color-mix(in oklab, var(--sky-1) 88%, transparent); }
+      .answer p { max-width: 60ch; }
+      .answer .figure { font-size: 40px; }
+
+      /* Overview */
+      .overview { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; padding: 64px 0 96px; }
+      .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+      .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin: 40px 0 8px; }
+      .worth { display: grid; gap: 20px; }
+      .worth-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 20px; font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); }
+      .legend i { display: inline-block; width: 18px; height: 0; margin-right: 8px; vertical-align: middle; border-top: 1.5px solid var(--chart-1); }
+      .legend i.dash { border-top-style: dashed; }
+      #worth-chart .chart-axis { text-transform: uppercase; }
+      .lang-toggle { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; }
+      .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .tile-figure { font-family: var(--font-display); font-size: 44px; line-height: 1; font-weight: 300; font-variant-numeric: tabular-nums; }
+      .tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+      .forecast { display: grid; align-content: space-between; gap: 28px; }
+      .forecast .heading { font-size: clamp(38px, 30px + 2vw, 56px); }
+      .forecast p { opacity: 0.9; }
+      .frame { position: relative; }
+      .planner { display: flex; align-items: center; gap: 14px; }
+      .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .slot[aria-pressed="true"] { border-color: var(--foreground); background: var(--accent); color: var(--foreground); }
+      .stack { display: grid; gap: 16px; }
+
+      /* UI kit */
+      .kit { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; padding: 56px 0 96px; }
+      .kit-head { display: grid; gap: 14px; margin-bottom: 16px; }
+      .kit-body { display: grid; gap: 16px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+      .token b { display: block; font-size: 13px; font-weight: 400; }
+      .token span { display: block; overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+      .mini-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .mini-tiles .tile { min-height: 96px; padding: 16px; border-radius: var(--radius-md); }
+      .mini-tiles .tile p { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+      .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+      .dialog-form { display: grid; gap: 20px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+      @media (max-width: 1024px) {
+        .overview > *, .kit > * { grid-column: span 12; }
+        .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 768px) {
+        .wrap { padding: 0 16px; }
+        .topbar .nav-bar { padding: 10px 16px; }
+        .nav-links { display: none; }
+        .hero { padding: 48px 0 140px; }
+        .overview { padding: 40px 0 64px; }
+        .card, .tile, .card-inverted { padding: 22px; }
+        .tiles, .mini-tiles { grid-template-columns: minmax(0, 1fr); }
+        .tile { min-height: 180px; }
+        .hide-sm, #worth-chart .chart-axis { display: none; }
+        .answer { padding: 20px; }
+        .dialog { padding: 26px 20px; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7" /><path d="m12 2 8 5H4z" /></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+      <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6" /><path d="M18.09 10.37A6 6 0 1 1 10.34 18" /><path d="M7 6h1v4" /></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /><path d="M2 10h20" /></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></symbol>
+    </svg>
+
+    <header class="topbar">
+      <nav class="nav-bar" aria-label="Main">
+        <a class="brand" href="#overview" translate="no">At<em>elier</em></a>
+        <div class="nav-links">
+          <a class="nav-link" href="#overview" data-nav="overview">Overview</a>
+          <a class="nav-link" href="#overview">Spending</a>
+          <a class="nav-link" href="#overview">Invest</a>
+          <a class="nav-link" href="#overview">Plan</a>
+        </div>
+        <a class="nav-link" href="#kit" data-nav="kit">UI kit</a>
+        <button class="btn btn-icon btn-ghost lang-toggle" type="button" data-lang-toggle>ES</button>
+        <button class="btn btn-icon btn-ghost" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+        <span class="avatar">JL</span>
+      </nav>
+    </header>
+
+    <div data-view="overview">
+      <section class="atmosphere hero" aria-labelledby="hero-title">
+        <div class="wrap"><div class="hero-inner">
+          <span class="eyebrow-pill" style="justify-self: start">Thursday, Dec 11 · Markets closed</span>
+          <h1 class="display atmosphere-reveal" id="hero-title">Good evening, Jules. You can retire at <em>58</em>.</h1>
+          <p class="subhead">Your plan moved up a year after November's bonus landed in the brokerage account. Ask your advisor anything about it.</p>
+          <form class="prompt" data-prompt>
+            <input aria-label="Ask your advisor" placeholder="Ask anything…" autocomplete="off" />
+            <button class="prompt-submit" type="submit" aria-label="Ask"><svg class="icon icon-sm"><use href="#i-up" /></svg></button>
+          </form>
+          <div class="suggestions">
+            <button class="btn btn-glass btn-pill btn-sm" type="button" data-ask>Where am I overspending this month?</button>
+            <button class="btn btn-glass btn-pill btn-sm" type="button" data-ask>Can I retire earlier?</button>
+            <button class="btn btn-glass btn-pill btn-sm" type="button" data-ask>What do I owe in Q4 taxes?</button>
+          </div>
+          <div class="answer" data-answer hidden aria-live="polite">
+            <svg class="trace" viewBox="0 0 100 100" preserveAspectRatio="none" data-trace hidden><rect x="0" y="0" width="100" height="100" rx="4" pathLength="100" vector-effect="non-scaling-stroke" /></svg>
+            <span class="label" data-answer-q></span>
+            <div data-answer-body></div>
+          </div>
+        </div></div>
+      </section>
+
+      <main class="wrap">
+        <div class="overview">
+          <section class="card worth span-8 reveal" aria-labelledby="worth-title">
+            <header class="row" style="flex-wrap: wrap">
+              <h2 class="label" id="worth-title">Net worth</h2>
+              <div class="tabs" role="tablist" aria-label="Range" data-tabs>
+                <button class="tab" role="tab" aria-selected="false" data-range="0">1M</button>
+                <button class="tab" role="tab" aria-selected="true" data-range="1">1Y</button>
+                <button class="tab" role="tab" aria-selected="false" data-range="2">5Y</button>
+              </div>
+            </header>
+            <div class="worth-figure">
+              <span class="figure" data-worth>$1,284,507</span>
+              <span class="badge" data-tone="success" data-worth-delta>+$142,310 · 1Y</span>
+            </div>
+            <div id="worth-chart"></div>
+            <div class="legend"><span><i></i>Actual</span><span><i class="dash"></i>Forecast to 2027</span></div>
+          </section>
+
+          <section class="card-inverted forecast span-4 reveal" aria-labelledby="fc-title">
+            <span class="label" style="color: inherit">Retirement forecast</span>
+            <h2 class="heading" id="fc-title">$3.4M by <em>2049</em></h2>
+            <p>At your current savings rate of 31%, with a 6.2% blended return. Monte Carlo success: 91%.</p>
+            <a class="link" href="#overview" style="color: inherit" data-toast="Methodology opened">Read the methodology</a>
+          </section>
+
+          <div class="section-head span-12">
+            <h2 class="heading">Everything, in <em>one place</em></h2>
+            <span class="label">Synced 4 minutes ago · 14 accounts</span>
+          </div>
+
+          <div class="tiles span-12">
+            <article class="tile reveal" data-tone="iris"><h3 class="tile-title">Spending</h3><span class="tile-figure">$6,842</span><div class="tile-foot"><span>Dec so far</span><span>−8% vs Nov</span></div></article>
+            <article class="tile reveal" data-tone="cyan"><h3 class="tile-title">Investing</h3><span class="tile-figure">$812,440</span><div class="tile-foot"><span>Brokerage + 401(k)</span><span>+14.1% 1Y</span></div></article>
+            <article class="tile reveal" data-tone="deep"><h3 class="tile-title">Taxes</h3><span class="tile-figure">$8,420</span><div class="tile-foot"><span>Q4 estimate</span><span>Due Jan 15</span></div></article>
+            <article class="tile reveal" data-tone="pale"><h3 class="tile-title">Home</h3><span class="tile-figure">$684,000</span><div class="tile-foot"><span>Est. value</span><span>41% equity</span></div></article>
+            <article class="tile reveal" data-tone="orchid"><h3 class="tile-title">Equity</h3><span class="tile-figure">1,250</span><div class="tile-foot"><span>RSUs vesting</span><span>Feb 1</span></div></article>
+            <article class="tile reveal" data-tone="periwinkle"><h3 class="tile-title">Estate</h3><span class="tile-figure">2 of 3</span><div class="tile-foot"><span>Documents signed</span><span>Will pending</span></div></article>
+          </div>
+
+          <section class="card span-7 reveal" aria-labelledby="acc-title">
+            <header class="card-header"><h2 class="card-title" id="acc-title">Accounts</h2><a class="link" href="#overview">Manage connections</a></header>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Account</th><th class="hide-sm">Type</th><th class="num">Balance</th></tr></thead>
+                <tbody>
+                  <tr><td><div class="planner"><span class="icon-tile"><svg class="icon icon-sm"><use href="#i-chart" /></svg></span>Orrinvale brokerage</div></td><td class="hide-sm muted">Taxable</td><td class="num"><span class="amount">$486,210.44</span></td></tr>
+                  <tr><td><div class="planner"><span class="icon-tile"><svg class="icon icon-sm"><use href="#i-coin" /></svg></span>Brackwater 401(k)</div></td><td class="hide-sm muted">Retirement</td><td class="num"><span class="amount">$326,229.80</span></td></tr>
+                  <tr><td><div class="planner"><span class="icon-tile"><svg class="icon icon-sm"><use href="#i-bank" /></svg></span>Selwick checking</div></td><td class="hide-sm muted">Cash</td><td class="num"><span class="amount">$24,867.02</span></td></tr>
+                  <tr><td><div class="planner"><span class="icon-tile"><svg class="icon icon-sm"><use href="#i-home" /></svg></span>Tallowmoor mortgage</div></td><td class="hide-sm muted">Liability</td><td class="num"><span class="amount amount-down">−$402,118.60</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div class="stack span-5">
+            <section class="card frame reveal" aria-labelledby="pl-title">
+              <header class="card-header"><h2 class="card-title" id="pl-title">Your planner</h2><span class="badge" data-tone="success">Available</span></header>
+              <div class="planner"><span class="avatar avatar-lg">MR</span><div><p>Maya Reyes, senior planner</p><p class="muted" style="font-size: 14px">Retirement and equity compensation</p></div></div>
+              <button class="btn btn-primary btn-block" type="button" data-open="book" style="margin-top: 20px">Book a session <svg class="icon icon-sm"><use href="#i-arrow" /></svg></button>
+            </section>
+            <div class="alert reveal" role="status"><span class="badge" data-tone="warning">Heads up</span><p><b>Q4 estimated tax of $8,420 is due Jan 15.</b> Set aside $2,105 a week to cover it from checking.</p></div>
+            <section class="card reveal" aria-labelledby="goal-title">
+              <header class="card-header" style="margin-bottom: 12px"><h2 class="card-title" id="goal-title">Goals</h2><span class="label">2 of 3 on track</span></header>
+              <div class="kit-body">
+                <div><div class="row" style="margin-bottom: 8px"><span>Emergency fund</span><span class="amount">$36,000 / $36,000</span></div><div class="progress" style="--value: 100%"><span class="progress-fill"></span></div></div>
+                <div><div class="row" style="margin-bottom: 8px"><span>Kyoto, April</span><span class="amount">$5,580 / $9,000</span></div><div class="progress" data-tone="data" style="--value: 62%"><span class="progress-fill"></span></div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <main class="wrap" data-view="kit" hidden>
+      <div class="kit">
+        <header class="kit-head span-12">
+          <p class="label">Midnight Gallery · UI kit</p>
+          <h1 class="display-sm">Every component, <em>quietly</em></h1>
+          <p class="subhead">Rendered only with tokens.css and components.css. Toggle the theme to see the gallery by night and by day.</p>
+        </header>
+        <section class="card span-12"><header class="card-header"><h2 class="card-title">Tokens in this mode</h2><span class="badge" data-mode-label>Dark</span></header><div class="swatches" data-tokens></div></section>
+        <section class="card span-7">
+          <header class="card-header"><h2 class="card-title">Type</h2><span class="muted">Newsreader · Inter · Roboto Mono</span></header>
+          <div class="kit-body">
+            <span class="display-sm">Plan for the <em>long run</em></span>
+            <span class="figure">$1,284,507</span>
+            <span class="type-h3">At your current savings rate, you retire at 58.</span>
+            <span class="type-label">Net worth</span>
+            <span class="type-mono">Synced 21:04 · 14 accounts</span>
+          </div>
+        </section>
+        <section class="card span-5">
+          <header class="card-header"><h2 class="card-title">Buttons</h2><span class="muted">One white per view</span></header>
+          <div class="kit-body">
+            <div class="kit-row"><button class="btn btn-primary" type="button">Get started <svg class="icon icon-sm"><use href="#i-arrow" /></svg></button><button class="btn btn-outline" type="button">Log in</button></div>
+            <div class="kit-row"><button class="btn btn-glass" type="button">Talk to a planner</button><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary btn-sm" type="button" disabled>Disabled</button></div>
+            <div class="kit-row"><button class="btn btn-glass btn-pill btn-sm" type="button">Can I retire earlier?</button><button class="btn btn-icon btn-glass" type="button" aria-label="Ask"><svg class="icon icon-sm"><use href="#i-sparkle" /></svg></button></div>
+            <a class="link" href="#kit">Read the methodology</a>
+          </div>
+        </section>
+        <section class="card span-6">
+          <header class="card-header"><h2 class="card-title">Inputs</h2><span class="muted">Mono labels</span></header>
+          <div class="kit-body">
+            <form class="prompt" onsubmit="return false"><input aria-label="Ask" placeholder="Ask anything…" /><button class="prompt-submit" type="submit" aria-label="Ask"><svg class="icon icon-sm"><use href="#i-up" /></svg></button></form>
+            <label class="field"><span class="field-label">Monthly contribution</span><input class="input" value="$2,400" /><span class="field-hint">Raising it by $300 moves retirement to 57.</span></label>
+            <label class="field"><span class="field-label">Retirement age</span><input class="input" value="41" aria-invalid="true" /><span class="field-error">Pick an age between 50 and 75.</span></label>
+            <label class="field"><span class="field-label">Risk profile</span><span class="select"><select class="input"><option>Balanced</option><option>Conservative</option><option>Growth</option></select></span></label>
+          </div>
+        </section>
+        <section class="card span-6">
+          <header class="card-header"><h2 class="card-title">Selection &amp; status</h2><span class="muted">Tone lives in the dot</span></header>
+          <div class="kit-body">
+            <div class="tabs" role="tablist" aria-label="Range" data-tabs><button class="tab" role="tab" aria-selected="false">1M</button><button class="tab" role="tab" aria-selected="true">1Y</button><button class="tab" role="tab" aria-selected="false">5Y</button></div>
+            <div class="kit-row"><span class="eyebrow-pill">Advisor included</span><span class="badge">Synced</span><span class="badge" data-tone="success">On track</span><span class="badge" data-tone="warning">Due soon</span><span class="badge" data-tone="destructive">Over budget</span><span class="badge" data-tone="data">Forecast</span></div>
+            <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Weekly digest on Sunday</label>
+            <div class="progress" style="--value: 62%"><span class="progress-fill"></span></div>
+            <div class="alert"><span class="badge" data-tone="warning">Heads up</span><p><b>Q4 tax due Jan 15.</b> $8,420 estimated.</p></div>
+            <div class="kit-row"><button class="btn btn-outline btn-sm" type="button" data-open="book">Open dialog</button><button class="btn btn-ghost btn-sm" type="button" data-toast="Plan saved">Show toast</button></div>
+          </div>
+        </section>
+        <section class="card span-12">
+          <header class="card-header"><h2 class="card-title">Category tiles &amp; inverted card</h2><span class="muted">Ink text on tiles; white only on deep iris</span></header>
+          <div class="kit-body">
+            <div class="mini-tiles">
+              <div class="tile" data-tone="iris"><p>Iris</p></div><div class="tile" data-tone="cyan"><p>Cyan</p></div><div class="tile" data-tone="pale"><p>Pale</p></div>
+              <div class="tile" data-tone="deep"><p>Deep</p></div><div class="tile" data-tone="orchid"><p>Orchid</p></div><div class="tile" data-tone="periwinkle"><p>Periwinkle</p></div>
+            </div>
+            <div class="card-inverted frame"><svg class="trace" viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="0" y="0" width="100" height="100" rx="6" pathLength="100" vector-effect="non-scaling-stroke" style="stroke: currentColor" /></svg><p class="heading">$3.4M by <em>2049</em></p></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="dialog-overlay" id="dialog-book" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="book-title" novalidate>
+        <div class="dialog-head"><div><p class="label">With Maya Reyes</p><h2 class="heading" id="book-title" style="margin-top: 8px">Book a <em>session</em></h2></div><button class="btn btn-icon btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button></div>
+        <div class="dialog-form">
+          <label class="field"><span class="field-label">Topic</span><span class="select"><select class="input" id="book-topic"><option>Retirement plan review</option><option>RSU vesting and taxes</option><option>Home refinance</option></select></span></label>
+          <div class="field"><span class="field-label">Monday, Dec 15</span><div class="slots" data-slots><button class="btn btn-outline btn-sm slot" type="button" aria-pressed="false">9:00</button><button class="btn btn-outline btn-sm slot" type="button" aria-pressed="true">11:30</button><button class="btn btn-outline btn-sm slot" type="button" aria-pressed="false">16:00</button></div></div>
+          <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Share my plan with Maya before the call</label>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Confirm <svg class="icon icon-sm"><use href="#i-arrow" /></svg></button></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Atelier · Midnight Gallery demo': 'Atelier · demo de Midnight Gallery',
+          Main: 'Principal',
+          Overview: 'Resumen',
+          Spending: 'Gastos',
+          Invest: 'Invertir',
+          Plan: 'Planificar',
+          'UI kit': 'Kit de UI',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Thursday, Dec 11 · Markets closed': 'Jueves 11 dic · Mercados cerrados',
+          'Good evening, Jules. You can retire at': 'Buenas noches, Jules. Puedes jubilarte a los',
+          "Your plan moved up a year after November's bonus landed in the brokerage account. Ask your advisor anything about it.":
+            'Tu plan se adelantó un año cuando el bono de noviembre llegó a tu cuenta de inversión. Pregúntale a tu asesor lo que quieras.',
+          'Ask your advisor': 'Pregunta a tu asesor',
+          'Ask anything…': 'Pregunta lo que quieras…',
+          Ask: 'Preguntar',
+          'Where am I overspending this month?': '¿En qué estoy gastando de más este mes?',
+          'Can I retire earlier?': '¿Puedo jubilarme antes?',
+          'What do I owe in Q4 taxes?': '¿Cuánto debo de impuestos del T4?',
+          'Reading 14 accounts…': 'Leyendo 14 cuentas…',
+          'Dining out is the outlier:': 'Comer fuera es lo que se dispara:',
+          'so far in December, 46% above your three-month average. Groceries and travel are on pace.':
+            'en lo que va de diciembre, un 46% sobre tu promedio de tres meses. Supermercado y viajes van al ritmo previsto.',
+          'Moving two dinners a week home would free about $520 by month end.': 'Cenar en casa dos veces por semana liberaría unos $520 a fin de mes.',
+          'Yes, if you raise your 401(k) contribution by': 'Sí, si subes tu aporte al 401(k) en',
+          'a month, retirement moves to': 'al mes, la jubilación pasa a los',
+          'with the same 91% success rate.': 'con la misma tasa de éxito del 91%.',
+          'The bonus already did most of the work; this closes the last year.': 'El bono ya hizo casi todo el trabajo; esto cierra el último año.',
+          'Your Q4 federal estimate is': 'Tu estimado federal del T4 es',
+          ', due January 15. Harvesting the $6,200 loss in the international fund would lower it to about $6,930.':
+            ', con vencimiento el 15 de enero. Realizar la pérdida de $6,200 del fondo internacional lo bajaría a unos $6,930.',
+          'Maya can review the wash-sale window with you on Monday.': 'Maya puede revisar contigo la regla de wash sale el lunes.',
+          'Here is what I can see: net worth': 'Esto es lo que veo: patrimonio neto de',
+          ', savings rate 31%, and three goals. Try asking about spending, retirement or taxes.':
+            ', tasa de ahorro del 31% y tres metas. Prueba a preguntar por gastos, jubilación o impuestos.',
+          'Net worth': 'Patrimonio neto',
+          Range: 'Rango',
+          'Net worth and forecast': 'Patrimonio neto y proyección',
+          Actual: 'Real',
+          'Forecast to 2027': 'Proyección a 2027',
+          Today: 'Hoy',
+          'Nov 11': '11 nov',
+          'Nov 26': '26 nov',
+          'Jan 10': '10 ene',
+          'Dec 2025': 'dic 2025',
+          'Jun 2026': 'jun 2026',
+          'Apr 2027': 'abr 2027',
+          'Retirement forecast': 'Proyección de jubilación',
+          '$3.4M by': '$3.4M en',
+          'At your current savings rate of 31%, with a 6.2% blended return. Monte Carlo success: 91%.':
+            'Con tu tasa de ahorro actual del 31% y un rendimiento combinado del 6.2%. Éxito en Monte Carlo: 91%.',
+          'Read the methodology': 'Lee la metodología',
+          'Methodology opened': 'Metodología abierta',
+          'Everything, in': 'Todo, en',
+          'one place': 'un solo lugar',
+          'Synced 4 minutes ago · 14 accounts': 'Sincronizado hace 4 minutos · 14 cuentas',
+          'Dec so far': 'Dic. hasta hoy',
+          '−8% vs Nov': '−8% vs. nov',
+          Investing: 'Inversiones',
+          'Brokerage + 401(k)': 'Inversión + 401(k)',
+          Taxes: 'Impuestos',
+          'Q4 estimate': 'Estimado T4',
+          'Due Jan 15': 'Vence el 15 ene',
+          Home: 'Vivienda',
+          'Est. value': 'Valor est.',
+          '41% equity': '41% de capital',
+          Equity: 'Acciones',
+          'RSUs vesting': 'RSU por consolidar',
+          'Feb 1': '1 feb',
+          Estate: 'Herencia',
+          '2 of 3': '2 de 3',
+          'Documents signed': 'Documentos firmados',
+          'Will pending': 'Testamento pendiente',
+          Accounts: 'Cuentas',
+          'Manage connections': 'Gestionar conexiones',
+          Account: 'Cuenta',
+          Type: 'Tipo',
+          Balance: 'Saldo',
+          'Orrinvale brokerage': 'Inversión Orrinvale',
+          Taxable: 'Gravable',
+          'Brackwater 401(k)': '401(k) Brackwater',
+          Retirement: 'Jubilación',
+          'Selwick checking': 'Cuenta corriente Selwick',
+          Cash: 'Efectivo',
+          'Tallowmoor mortgage': 'Hipoteca Tallowmoor',
+          Liability: 'Pasivo',
+          'Your planner': 'Tu planificadora',
+          Available: 'Disponible',
+          'Maya Reyes, senior planner': 'Maya Reyes, planificadora sénior',
+          'Retirement and equity compensation': 'Jubilación y compensación en acciones',
+          'Book a session': 'Reservar una sesión',
+          'Heads up': 'Atención',
+          'Q4 estimated tax of $8,420 is due Jan 15.': 'El impuesto estimado del T4, de $8,420, vence el 15 ene.',
+          'Set aside $2,105 a week to cover it from checking.': 'Aparta $2,105 por semana desde la cuenta corriente para cubrirlo.',
+          Goals: 'Metas',
+          '2 of 3 on track': '2 de 3 al día',
+          'Emergency fund': 'Fondo de emergencia',
+          'Kyoto, April': 'Kioto, abril',
+          'Midnight Gallery · UI kit': 'Midnight Gallery · Kit de UI',
+          'Every component,': 'Cada componente,',
+          quietly: 'en silencio',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see the gallery by night and by day.':
+            'Renderizado solo con tokens.css y components.css. Cambia el tema para ver la galería de noche y de día.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Dark: 'Oscuro',
+          Light: 'Claro',
+          'Newsreader · Inter · Roboto Mono': 'Newsreader · Inter · Roboto Mono',
+          'Plan for the': 'Planea a',
+          'long run': 'largo plazo',
+          'At your current savings rate, you retire at 58.': 'Con tu tasa de ahorro actual, te jubilas a los 58.',
+          'Synced 21:04 · 14 accounts': 'Sincronizado 21:04 · 14 cuentas',
+          Buttons: 'Botones',
+          'One white per view': 'Un blanco por vista',
+          'Get started': 'Empezar',
+          'Log in': 'Iniciar sesión',
+          'Talk to a planner': 'Hablar con un planificador',
+          Cancel: 'Cancelar',
+          Disabled: 'Desactivado',
+          Inputs: 'Campos',
+          'Mono labels': 'Etiquetas mono',
+          'Monthly contribution': 'Aporte mensual',
+          'Raising it by $300 moves retirement to 57.': 'Subirlo $300 adelanta la jubilación a los 57.',
+          'Retirement age': 'Edad de jubilación',
+          'Pick an age between 50 and 75.': 'Elige una edad entre 50 y 75.',
+          'Risk profile': 'Perfil de riesgo',
+          Balanced: 'Equilibrado',
+          Conservative: 'Conservador',
+          Growth: 'Crecimiento',
+          'Selection & status': 'Selección y estado',
+          'Tone lives in the dot': 'El tono vive en el punto',
+          'Advisor included': 'Asesor incluido',
+          Synced: 'Sincronizado',
+          'On track': 'Al día',
+          'Due soon': 'Vence pronto',
+          'Over budget': 'Sobre presupuesto',
+          Forecast: 'Proyección',
+          'Weekly digest on Sunday': 'Resumen semanal los domingos',
+          'Q4 tax due Jan 15.': 'Impuesto del T4: vence el 15 ene.',
+          '$8,420 estimated.': '$8,420 estimados.',
+          'Open dialog': 'Abrir diálogo',
+          'Show toast': 'Mostrar aviso',
+          'Plan saved': 'Plan guardado',
+          'Category tiles & inverted card': 'Mosaicos de categoría y tarjeta invertida',
+          'Ink text on tiles; white only on deep iris': 'Texto en tinta sobre los mosaicos; blanco solo en el iris profundo',
+          Iris: 'Iris',
+          Cyan: 'Cian',
+          Pale: 'Pálido',
+          Deep: 'Profundo',
+          Orchid: 'Orquídea',
+          Periwinkle: 'Pervinca',
+          'With Maya Reyes': 'Con Maya Reyes',
+          'Book a': 'Reserva una',
+          session: 'sesión',
+          Close: 'Cerrar',
+          Topic: 'Tema',
+          'Retirement plan review': 'Revisión del plan de jubilación',
+          'RSU vesting and taxes': 'Consolidación de RSU e impuestos',
+          'Home refinance': 'Refinanciar la vivienda',
+          'Monday, Dec 15': 'Lunes 15 dic',
+          'Share my plan with Maya before the call': 'Compartir mi plan con Maya antes de la llamada',
+          Confirm: 'Confirmar',
+        };
+        const ES_PATTERNS = [
+          [/^Booked: (.+), Mon (.+)$/, 'Reservado: $1, lun $2'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const usd = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); toast(t.dataset.toast); } });
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => { el.style.setProperty('--reveal-index', String(i % 6)); io.observe(el); });
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Net worth: actual line plus a dashed forecast */
+        const walk = (seed, n, start, drift, vol) => { let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5; const out = [start]; for (let i = 1; i < n; i += 1) out.push(out[i - 1] * (1 + drift + r() * vol)); return out; };
+        const ranges = [
+          { n: 30, seed: 7, drift: 0.0012, vol: 0.006, ahead: 8, ticks: ['Nov 11', 'Nov 26', 'Today', 'Jan 10'], delta: '+$38,904 · 1M' },
+          { n: 52, seed: 11, drift: 0.0024, vol: 0.012, ahead: 16, ticks: ['Dec 2025', 'Jun 2026', 'Today', 'Apr 2027'], delta: '+$142,310 · 1Y' },
+          { n: 60, seed: 19, drift: 0.009, vol: 0.02, ahead: 18, ticks: ['2021', '2023', 'Today', '2027'], delta: '+$702,880 · 5Y' },
+        ];
+        const worth = 1284507;
+        function drawWorth(i) {
+          const r = ranges[i];
+          const raw = walk(r.seed, r.n, 1, r.drift, r.vol);
+          const k = worth / raw[raw.length - 1];
+          const actual = raw.map((v) => v * k);
+          const fc = Array.from({ length: r.ahead + 1 }, (_, j) => worth * (1 + r.drift * 0.9) ** j);
+          const total = r.n + r.ahead;
+          const all = [...actual, ...fc];
+          const W = 900, H = 260, top = 12, bottom = 30;
+          const min = Math.min(...all) * 0.97, max = Math.max(...all) * 1.02;
+          const x = (j) => (j / (total - 1)) * W;
+          const y = (v) => top + (1 - (v - min) / (max - min)) * (H - top - bottom);
+          const pts = (arr, off) => arr.map((v, j) => `${x(j + off).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+          let svg = '';
+          for (let g = 0; g <= 3; g += 1) { const gy = top + g * ((H - top - bottom) / 3); svg += `<line class="chart-grid" x1="0" x2="${W}" y1="${gy}" y2="${gy}" />`; }
+          const ticksAt = [0, Math.round((r.n - 1) / 2), r.n - 1, total - 1];
+          r.ticks.forEach((t, j) => (svg += `<text class="chart-axis" x="${x(ticksAt[j])}" y="${H - 8}" text-anchor="${j === 0 ? 'start' : j === 3 ? 'end' : 'middle'}">${t}</text>`));
+          const line = pts(actual, 0);
+          svg += `<polygon class="chart-area" points="0,${H - bottom} ${line} ${x(r.n - 1)},${H - bottom}" /><polyline class="chart-line" points="${line}" /><polyline class="chart-forecast" points="${pts(fc, r.n - 1)}" /><circle class="chart-dot" cx="${x(r.n - 1)}" cy="${y(worth)}" r="5" />`;
+          $('#worth-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Net worth and forecast">${svg}</svg>`;
+          $('[data-worth-delta]').textContent = r.delta;
+        }
+        drawWorth(1);
+        $$('[data-tabs]').forEach((g) => g.addEventListener('click', (e) => {
+          const t = e.target.closest('.tab');
+          if (!t) return;
+          $$('.tab', g).forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+          if (t.dataset.range) drawWorth(Number(t.dataset.range));
+        }));
+
+        /* Advisor prompt: the trace turns while it thinks */
+        const answers = [
+          [/overspend|spend|budget|gast|presupuesto/i, `<p>Dining out is the outlier: <span class="amount">$1,184</span> so far in December, 46% above your three-month average. Groceries and travel are on pace.</p><p class="muted">Moving two dinners a week home would free about $520 by month end.</p>`],
+          [/retire|earlier|58|jubil|retir/i, `<p>Yes, if you raise your 401(k) contribution by <span class="amount">$300</span> a month, retirement moves to <span class="figure" style="font-size: 32px">57</span> with the same 91% success rate.</p><p class="muted">The bonus already did most of the work; this closes the last year.</p>`],
+          [/tax|impuesto/i, `<p>Your Q4 federal estimate is <span class="amount">$8,420</span>, due January 15. Harvesting the $6,200 loss in the international fund would lower it to about $6,930.</p><p class="muted">Maya can review the wash-sale window with you on Monday.</p>`],
+        ];
+        const fallback = `<p>Here is what I can see: net worth <span class="amount">$1,284,507</span>, savings rate 31%, and three goals. Try asking about spending, retirement or taxes.</p>`;
+        function ask(q) {
+          if (!q.trim()) return;
+          const box = $('[data-answer]');
+          box.hidden = false;
+          $('[data-answer-q]').textContent = q;
+          $('[data-answer-body]').innerHTML = '<p class="muted">Reading 14 accounts…</p>';
+          $('[data-trace]').hidden = false;
+          setTimeout(() => {
+            $('[data-trace]').hidden = true;
+            $('[data-answer-body]').innerHTML = (answers.find(([re]) => re.test(q)) || [null, fallback])[1];
+          }, 1400);
+        }
+        $('[data-prompt]').addEventListener('submit', (e) => { e.preventDefault(); const input = $('input', e.currentTarget); ask(input.value); input.value = ''; });
+        $$('[data-ask]').forEach((b) => b.addEventListener('click', () => ask(b.textContent)));
+
+        /* Booking dialog */
+        $('[data-slots]').addEventListener('click', (e) => { const s = e.target.closest('.slot'); if (s) $$('.slot').forEach((x) => x.setAttribute('aria-pressed', String(x === s))); });
+        let last = null;
+        const open = (id) => { const o = $(`#dialog-${id}`); last = document.activeElement; o.hidden = false; requestAnimationFrame(() => o.classList.add('is-open')); setTimeout(() => $('#book-topic').focus(), 60); };
+        const close = (o) => { o.classList.remove('is-open'); setTimeout(() => { o.hidden = true; last?.focus(); }, 320); };
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => { const o = $('.dialog-overlay.is-open'); if (e.key === 'Escape' && o) close(o); });
+        $('#dialog-book form').addEventListener('submit', (e) => { e.preventDefault(); close($('#dialog-book')); toast(`Booked: ${$('#book-topic').value}, Mon ${$('.slot[aria-pressed="true"]').textContent}`); });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'accent', 'border', 'ring', 'abyss', 'silver', 'glass', 'sky-1', 'sky-2', 'sky-3', 'tile-iris', 'tile-cyan', 'tile-deep', 'success', 'warning', 'destructive', 'chart-1', 'chart-2', 'chart-3'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+        showView();
+      })();
+    </script>
+  </body>
+</html>

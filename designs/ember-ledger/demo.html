@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flint · Ember Ledger demo</title>
+    <script>
+      (() => {
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      /* Demo layout only. Components and tokens come from components.css and tokens.css. */
+      [hidden] { display: none !important; }
+      body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+      h1, h2, h3, p { margin: 0; }
+      .icon-sun, .dark .icon-moon { display: none; }
+      .dark .icon-sun { display: block; }
+      .muted { color: var(--muted-foreground); }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .lang-toggle { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+
+      .topbar { position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border); background: var(--background); }
+      .topbar-inner { display: flex; align-items: center; gap: 16px; max-width: 1200px; height: 64px; margin: 0 auto; padding: 0 24px; }
+      .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--foreground); font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.04em; text-decoration: none; }
+      .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--structure); color: var(--structure-foreground); }
+      .topbar .nav-bar { margin-left: 12px; }
+      .topbar-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+      .page { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; box-sizing: border-box; }
+      .workspace { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+      .panel { padding: 0; overflow: hidden; }
+      .panel-body { padding: 8px 24px 24px; }
+      .sheet-head .fab { position: absolute; top: 20px; right: 20px; }
+      .available { margin-top: 10px; }
+      .limit-line { display: grid; gap: 8px; margin-top: 14px; max-width: 320px; }
+      .list-tools { display: grid; gap: 12px; padding: 16px 24px 0; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .empty-state { padding: 32px 0; color: var(--muted-foreground); font-size: 14px; text-align: center; }
+
+      .detail-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+      .detail-head .btn-icon { margin: -6px 0 0 -10px; }
+      .detail-merchant b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+      .detail-merchant span { color: var(--muted-foreground); font-size: 14px; }
+      .detail-amount { display: grid; justify-items: end; gap: 2px; }
+      .detail-amount .amount { font-size: 17px; font-weight: 600; }
+      .detail-amount span:last-child { color: var(--muted-foreground); font-size: 13px; }
+      .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 32px; margin-top: 20px; }
+      .detail-section { display: grid; align-content: start; gap: 14px; }
+      .receipt-head { display: flex; align-items: center; justify-content: space-between; }
+      .receipt-add { display: grid; place-items: center; gap: 6px; min-height: 120px; border: 1px dashed var(--input); border-radius: var(--radius-md); color: var(--muted-foreground); font-size: 14px; text-align: center; }
+      .detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+      .lower { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; margin-top: 24px; }
+      .cards-panel .card-art { margin: 0 auto; }
+      .card-art-number { cursor: copy; }
+      .carousel-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 6px; }
+      .wallet { margin-top: 18px; }
+      .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+      .chart-wrap { margin-top: 8px; }
+      .chart-note { margin-top: 14px; color: var(--muted-foreground); font-size: 14px; }
+
+      .tabbar { display: none; }
+
+      /* UI kit */
+      .kit { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+      .kit > * { grid-column: span 6; }
+      .kit > .wide { grid-column: span 12; }
+      .kit-head { display: grid; gap: 8px; grid-column: span 12; max-width: 64ch; }
+      .kit-head h1 { font-family: var(--font-display); font-size: var(--type-h1-size); line-height: var(--type-h1-leading); font-weight: 600; letter-spacing: var(--type-h1-tracking); }
+      .kit-body { display: grid; gap: 16px; }
+      .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+      .token { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .token i { flex: none; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+      .token b { display: block; font-size: 13px; font-weight: 500; }
+      .token span { display: block; overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+      .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+      .dialog-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+      .dialog-form { display: grid; gap: 16px; }
+      .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+
+      .footer-cols { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 24px; max-width: 1200px; margin: 0 auto; }
+      .footer .brand { display: inline-flex; padding: 0; color: var(--structure-foreground); }
+      .footer p { margin-top: 12px; color: var(--structure-muted); max-width: 32ch; }
+
+      @media (max-width: 1024px) {
+        .workspace, .lower { grid-template-columns: minmax(0, 1fr); }
+        .topbar .nav-bar .nav-link:not([aria-current]) { display: none; }
+        .kit > * { grid-column: span 12; }
+      }
+      @media (max-width: 768px) {
+        .topbar-inner { padding: 0 16px; gap: 8px; }
+        .topbar .nav-bar, .issue-top, .hide-sm { display: none; }
+        .page { padding: 16px 16px 96px; }
+        .panel-body, .list-tools { padding-left: 16px; padding-right: 16px; }
+        .sheet-head { padding: 20px 16px; }
+        .detail-grid, .stats, .two-up { grid-template-columns: minmax(0, 1fr); }
+        .stats { gap: 12px; }
+        .footer-cols { grid-template-columns: 1fr 1fr; }
+        .footer-cols > :first-child { grid-column: span 2; }
+        .tabbar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 100; display: flex; justify-content: space-around; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--background); }
+        .tabbar .nav-link { flex-direction: column; gap: 2px; height: 48px; font-size: 11px; }
+        .tabbar .nav-link[aria-current="page"]::after { bottom: 0; }
+        .dialog { padding: 22px 18px; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /><path d="M2 10h20" /></symbol>
+      <symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 2v20" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M8 7h8M8 11h8M8 15h5" /></symbol>
+      <symbol id="i-receipt-ok" viewBox="0 0 24 24"><path d="M5 3v18l2-1.2 2 1.2 2-1.2" /><path d="M5 3h10v7" /><path d="M8 7h4M8 11h3" /><path d="m14 17 2 2 4-4" /></symbol>
+      <symbol id="i-receipt-missing" viewBox="0 0 24 24"><path d="M5 3v18l2-1.2 2 1.2 2-1.2" /><path d="M5 3h10v7" /><path d="M8 7h4M8 11h3" /><path d="M17 14v3M17 20h.01" /></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5" /><path d="M12 3v12" /></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-flint" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M5.6 18.4l3.2-3.2M15.2 8.8l3.2-3.2" /></symbol>
+    </svg>
+
+    <div class="announce" data-announce>Year-end close starts Dec 15: 3 receipts still missing. <a href="#overview" data-review-missing>Review them</a></div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#overview" translate="no"><span class="brand-mark"><svg class="icon icon-sm"><use href="#i-flint" /></svg></span>flint</a>
+        <nav class="nav-bar" aria-label="Main">
+          <a class="nav-link" href="#overview" data-nav="overview">Cards</a>
+          <a class="nav-link" href="#overview">Expenses</a>
+          <a class="nav-link" href="#overview">Trips</a>
+          <a class="nav-link" href="#overview">Payables</a>
+          <a class="nav-link" href="#overview">Reports</a>
+          <a class="nav-link" href="#kit" data-nav="kit">UI kit</a>
+        </nav>
+        <div class="topbar-actions">
+          <button class="btn btn-icon btn-ghost lang-toggle" type="button" data-lang-toggle>ES</button>
+          <button class="btn btn-icon btn-ghost" type="button" data-theme-toggle aria-label="Toggle dark mode"><svg class="icon icon-moon"><use href="#i-moon" /></svg><svg class="icon icon-sun"><use href="#i-sun" /></svg></button>
+          <button class="btn btn-primary issue-top" type="button" data-open="issue">Issue card</button>
+          <span class="avatar" translate="no">MT</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="page" data-view="overview">
+      <div class="workspace">
+        <section class="card panel reveal" aria-labelledby="card-title">
+          <header class="sheet-head">
+            <h1 class="sheet-title" id="card-title">Card</h1>
+            <p class="sheet-meta">Available to spend</p>
+            <span class="figure available" data-available>$603,149.00</span>
+            <div class="limit-line">
+              <div class="progress" role="progressbar" aria-label="December limit used" aria-valuenow="20" style="--value: 19.6%"><span class="progress-fill"></span></div>
+              <p class="sheet-meta">December limit: $750,000.00</p>
+            </div>
+            <button class="fab" type="button" data-open="issue" aria-label="Issue card"><svg class="icon"><use href="#i-card" /></svg></button>
+          </header>
+          <div class="list-tools">
+            <label class="search"><svg class="icon"><use href="#i-search" /></svg><input type="search" placeholder="Search transactions" aria-label="Search transactions" data-search /></label>
+            <div class="chips" role="group" aria-label="Filter transactions" data-filters>
+              <button class="chip" type="button" aria-pressed="true" data-filter="all">All</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="pending">Pending</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="missing">Missing receipt</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <ul class="txn-list" data-txns aria-label="Transactions"></ul>
+          </div>
+        </section>
+
+        <section class="card panel reveal" aria-labelledby="detail-title" data-detail>
+          <header class="sheet-head">
+            <div class="detail-head">
+              <button class="btn btn-icon btn-sm btn-ghost" type="button" aria-label="Back to transactions" data-back><svg class="icon"><use href="#i-back" /></svg></button>
+              <div class="detail-merchant"><b id="detail-title" data-d="merchant">Pellbrook Pharmacy</b><span data-d="category">Drugstore</span></div>
+              <div class="detail-amount"><span class="amount" data-d="amount">−$120.02</span><span data-d="status">Pending</span></div>
+            </div>
+          </header>
+          <div class="panel-body">
+            <label class="field" style="margin-top: 12px">
+              <input class="input input-memo" placeholder="Add memo" aria-label="Memo" data-memo />
+            </label>
+            <div class="detail-grid">
+              <div class="detail-section">
+                <p class="section-label">Details</p>
+                <div class="receipt-head"><span class="field-label">Receipt</span><button class="btn btn-sm btn-ghost" type="button" data-add-receipt>Add</button></div>
+                <div data-receipt></div>
+                <dl class="details">
+                  <div><dt>Card</dt><dd data-d="card">•• 2345</dd></div>
+                  <div><dt>Purchased at</dt><dd data-d="purchased">Dec 8, 2026, 3:16 PM</dd></div>
+                  <div><dt>Posted at</dt><dd data-d="posted">Dec 8, 2026, 3:16 PM</dd></div>
+                  <div><dt>Merchant</dt><dd data-d="merchant">Pellbrook Pharmacy</dd></div>
+                  <div><dt>Website</dt><dd data-d="website" translate="no">pellbrook.example</dd></div>
+                </dl>
+              </div>
+              <div class="detail-section">
+                <p class="section-label">Accounting</p>
+                <label class="field"><span class="field-label">Accounting category</span><span class="select"><select class="input" data-ledger><option value="Pharmacy &amp; drugstore">Pharmacy &amp; drugstore</option><option value="Meals &amp; entertainment">Meals &amp; entertainment</option><option value="Travel">Travel</option><option value="Software">Software</option><option value="Cloud infrastructure">Cloud infrastructure</option><option value="Rent &amp; office">Rent &amp; office</option></select></span></label>
+                <label class="field"><span class="field-label">Department</span><span class="select"><select class="input" data-dept><option value="Operations">Operations</option><option value="Engineering">Engineering</option><option value="Sales">Sales</option><option value="Marketing">Marketing</option></select></span></label>
+                <div class="alert" data-tone="success" data-sync-alert><svg class="icon"><use href="#i-check" /></svg><div><b>Ready to export</b><p>Syncs to accounting at 6:00 PM.</p></div></div>
+              </div>
+            </div>
+            <div class="detail-actions">
+              <button class="btn btn-secondary" type="button" data-toast="Flagged for review by Finance">Flag for review</button>
+              <button class="btn btn-ghost" type="button" data-toast="Split into 2 expenses">Split expense</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="lower">
+        <section class="card cards-panel reveal" aria-labelledby="cards-title">
+          <header class="card-header">
+            <div><h2 class="card-title" id="cards-title" data-card-name>Marketing ads</h2><p class="card-subtitle">Click the number to copy it</p></div>
+            <span class="tag tag-plain" data-card-limit>$5,000.00 / mo</span>
+          </header>
+          <div class="card-art" data-card-art>
+            <div class="card-art-top"><span class="brand-mark" translate="no"><svg class="icon icon-sm"><use href="#i-flint" /></svg></span><span>Virtual <svg class="icon icon-sm" style="vertical-align: -3px"><use href="#i-lock" /></svg></span></div>
+            <span class="card-art-number" data-card-number translate="no" title="Copy card number">1239 0098 5545 4985</span>
+            <div class="card-art-meta" translate="no"><span>EXP<b data-card-exp>01/28</b></span><span>CVV<b data-card-cvv>894</b></span></div>
+            <div class="card-art-bottom"><span data-card-holder translate="no">Megan Torres</span><span class="card-mark" aria-hidden="true"><i></i><i></i></span></div>
+          </div>
+          <div class="carousel-nav">
+            <button class="btn btn-icon btn-sm btn-ghost" type="button" aria-label="Previous card" data-prev><svg class="icon"><use href="#i-back" /></svg></button>
+            <div class="dots" role="tablist" aria-label="Virtual cards" data-dots></div>
+            <button class="btn btn-icon btn-sm btn-ghost" type="button" aria-label="Next card" data-next><svg class="icon"><use href="#i-next" /></svg></button>
+          </div>
+          <ul class="action-list">
+            <li><label class="action-row" style="cursor: pointer"><svg class="icon"><use href="#i-lock" /></svg><span>Lock card<small>Declines new charges right away</small></span><span class="switch"><input type="checkbox" role="switch" aria-label="Lock card" data-lock /><span class="switch-track"></span></span></label></li>
+            <li><button class="action-row" type="button" data-toast="Billing address copied"><svg class="icon"><use href="#i-pin" /></svg><span>Billing address<small translate="no">418 Quarry Ln, Suite 2, Brightwater, CA 94099</small></span></button></li>
+            <li><button class="action-row" type="button" data-toast="Limit requests go to Finance"><svg class="icon"><use href="#i-gauge" /></svg><span>Spend limit<small data-card-limit-row>$5,000.00 per month · $1,842.10 spent</small></span></button></li>
+          </ul>
+          <button class="btn btn-dark btn-block wallet" type="button" data-toast="Added to mobile wallet"><svg class="icon"><use href="#i-wallet" /></svg>Add to mobile wallet</button>
+        </section>
+
+        <section class="card reveal" aria-labelledby="spend-title">
+          <header class="card-header">
+            <div><h2 class="card-title" id="spend-title">Spend by category</h2><p class="card-subtitle">December, all cards</p></div>
+            <div class="tabs" role="tablist" aria-label="Period" data-period>
+              <button class="tab" role="tab" aria-selected="true" data-p="0">Month</button>
+              <button class="tab" role="tab" aria-selected="false" data-p="1">Quarter</button>
+            </div>
+          </header>
+          <div class="stats">
+            <div class="stat"><span class="stat-label">Spent</span><span class="stat-value" data-s="spent">$146,851.00</span><span class="stat-delta" data-s="spent-note">of $750,000.00 limit</span></div>
+            <div class="stat"><span class="stat-label">Top category</span><span class="stat-value" data-s="top">Travel</span><span class="stat-delta" data-s="top-note">34% of spend</span></div>
+            <div class="stat"><span class="stat-label">Receipts matched</span><span class="stat-value" data-s="matched">94%</span><span class="stat-delta" data-s="matched-note">3 missing</span></div>
+          </div>
+          <div class="chart-wrap" id="spend-chart"></div>
+          <p class="chart-note" data-s="note">Travel leads December after the offsite in Austin.</p>
+        </section>
+      </div>
+    </main>
+
+    <main class="page" data-view="kit" hidden>
+      <div class="kit">
+        <header class="kit-head">
+          <p class="muted">Ember Ledger · UI kit</p>
+          <h1>Every component, one ember</h1>
+          <p class="muted">Rendered only with tokens.css and components.css. Toggle the theme to see both modes.</p>
+        </header>
+        <section class="card wide"><header class="card-header"><h2 class="card-title">Tokens in this mode</h2><span class="tag tag-plain" data-mode-label>Light</span></header><div class="swatches" data-tokens></div></section>
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Type</h2><span class="muted">Inter Tight · Inter</span></header>
+          <div class="kit-body">
+            <span class="type-display">$603,149</span>
+            <span class="type-h2">Available to spend</span>
+            <span class="type-body">Receipts match automatically when the merchant name and amount agree.</span>
+            <span class="type-label">December limit</span>
+            <span class="type-mono" translate="no">TXN 7F21-0098 · 2026-12-08 15:16</span>
+          </div>
+        </section>
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Buttons</h2><span class="muted">One ember per region</span></header>
+          <div class="kit-body">
+            <div class="kit-row"><button class="btn btn-primary" type="button">Issue card</button><button class="btn btn-secondary" type="button">Export</button><button class="btn btn-ghost" type="button">Cancel</button></div>
+            <div class="kit-row"><button class="btn btn-dark" type="button"><svg class="icon"><use href="#i-wallet" /></svg>Add to mobile wallet</button><button class="btn btn-primary btn-sm" type="button" disabled>Disabled</button></div>
+            <div class="kit-row"><button class="fab" type="button" aria-label="Issue card"><svg class="icon"><use href="#i-card" /></svg></button><a class="link" href="#kit">View spend policy</a></div>
+          </div>
+        </section>
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Inputs</h2><span class="muted">Label above, 12px radius</span></header>
+          <div class="kit-body">
+            <label class="search"><svg class="icon"><use href="#i-search" /></svg><input type="search" placeholder="Search transactions" aria-label="Search transactions" /></label>
+            <label class="field"><span class="field-label">Card name</span><input class="input" placeholder="Marketing ads" /><span class="field-hint">Shown on statements and in the card list.</span></label>
+            <label class="field"><span class="field-label">Monthly limit</span><span class="input-group"><span class="input-prefix">$</span><input class="input" value="250000" aria-invalid="true" /></span><span class="field-error">Card limits go up to $100,000.00.</span></label>
+            <label class="field"><span class="field-label">Accounting category</span><span class="select"><select class="input"><option>Meals &amp; entertainment</option><option>Travel</option></select></span></label>
+          </div>
+        </section>
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Selection &amp; status</h2><span class="muted">Ink when selected</span></header>
+          <div class="kit-body">
+            <div class="tabs" role="tablist" aria-label="Kit tabs" data-kit-tabs><button class="tab" role="tab" aria-selected="true">All</button><button class="tab" role="tab" aria-selected="false">Cards</button><button class="tab" role="tab" aria-selected="false">Reimbursements</button></div>
+            <div class="chips" data-kit-chips><button class="chip" type="button" aria-pressed="true">All</button><button class="chip" type="button" aria-pressed="false">Pending</button><button class="chip" type="button" aria-pressed="false">Missing receipt</button></div>
+            <div class="kit-row"><span class="tag">Pending</span><span class="tag" data-tone="success">Matched</span><span class="tag" data-tone="warning">Missing receipt</span><span class="tag" data-tone="destructive">Declined</span></div>
+            <label class="switch"><input type="checkbox" role="switch" checked /><span class="switch-track"></span>Lock card</label>
+            <div class="progress" style="--value: 62%"><span class="progress-fill"></span></div>
+            <div class="progress" data-tone="warning" style="--value: 91%"><span class="progress-fill"></span></div>
+            <div style="display: grid; gap: 8px"><span class="skeleton" style="width: 70%; height: 14px"></span><span class="skeleton" style="width: 45%; height: 14px"></span></div>
+          </div>
+        </section>
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Alerts &amp; overlays</h2><span class="muted">Fog panels, carbon toast</span></header>
+          <div class="kit-body">
+            <div class="alert" data-tone="warning"><svg class="icon"><use href="#i-alert" /></svg><div><b>3 receipts missing</b><p>Add them before Dec 15 to close the year.</p></div></div>
+            <div class="alert" data-tone="success"><svg class="icon"><use href="#i-check" /></svg><div><b>Synced to accounting</b><p>148 transactions exported.</p></div></div>
+            <figure class="receipt"><pre translate="no"># ITEMS SOLD 5
+REF 7F21 0098 4410 2208</pre><span class="receipt-barcode"></span></figure>
+            <div class="kit-row"><button class="btn btn-secondary" type="button" data-open="issue">Open dialog</button><button class="btn btn-ghost" type="button" data-toast="Card locked">Show toast</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-cols">
+        <div><a class="brand" href="#overview" translate="no"><span class="brand-mark"><svg class="icon icon-sm"><use href="#i-flint" /></svg></span>flint</a><p>Corporate cards, spend controls and accounting in one place.</p></div>
+        <div><h4>Product</h4><a href="#overview">Corporate cards</a><a href="#overview">Expense management</a><a href="#overview">Vendor payments</a></div>
+        <div><h4>Company</h4><a href="#overview">Security</a><a href="#overview">Careers</a><a href="#overview">Contact</a></div>
+        <div><h4>Resources</h4><a href="#overview">Help center</a><a href="#overview">Spend policy</a><a href="#kit">UI kit</a></div>
+      </div>
+    </footer>
+
+    <nav class="tabbar" aria-label="Mobile">
+      <a class="nav-link" href="#overview" data-nav="overview"><svg class="icon"><use href="#i-card" /></svg>Cards</a>
+      <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-dollar" /></svg>Expenses</a>
+      <a class="nav-link" href="#kit" data-nav="kit"><svg class="icon"><use href="#i-palette" /></svg>UI kit</a>
+      <a class="nav-link" href="#overview"><svg class="icon"><use href="#i-settings" /></svg>Settings</a>
+    </nav>
+
+    <div class="dialog-overlay" id="dialog-issue" hidden>
+      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="issue-title" novalidate>
+        <div class="dialog-head"><div><p class="muted" style="font-size: 13px">Virtual card</p><h2 id="issue-title">Issue a card</h2></div><button class="btn btn-icon btn-sm btn-ghost" type="button" data-close aria-label="Close"><svg class="icon icon-sm"><use href="#i-x" /></svg></button></div>
+        <div class="dialog-form">
+          <label class="field"><span class="field-label">Card name</span><input class="input" id="issue-name" placeholder="Team offsite" autocomplete="off" /><span class="field-hint" id="issue-name-hint">Shown on statements and in the card list.</span></label>
+          <div class="two-up">
+            <label class="field"><span class="field-label">Monthly limit</span><span class="input-group"><span class="input-prefix">$</span><input class="input" id="issue-limit" inputmode="decimal" value="2,500.00" /></span></label>
+            <label class="field"><span class="field-label">Category</span><span class="select"><select class="input" id="issue-category"><option value="Travel">Travel</option><option value="Software">Software</option><option value="Marketing">Marketing</option><option value="Office">Office</option></select></span></label>
+          </div>
+          <span class="field-hint" id="issue-limit-hint">Card limits go up to $100,000.00.</span>
+          <label class="switch"><input type="checkbox" role="switch" checked id="issue-receipts" /><span class="switch-track"></span>Require a receipt over $75.00</label>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Issue card</button></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /* Demo language. The markup is English; Spanish comes from ES and ES_PATTERNS.
+       * ?lang=en|es wins, then the choice saved by the gallery, then the browser language.
+       * Text inside translate="no" elements is kept as is. Numbers and dates are not localized. */
+      (() => {
+        const ES = {
+          'Flint · Ember Ledger demo': 'Flint · demo de Ember Ledger',
+          Main: 'Principal',
+          Mobile: 'Móvil',
+          Card: 'Tarjeta',
+          Expenses: 'Gastos',
+          Trips: 'Viajes',
+          Payables: 'Cuentas por pagar',
+          Reports: 'Informes',
+          Travel: 'Viajes',
+          Accounting: 'Contabilidad',
+          'UI kit': 'Kit de UI',
+          Settings: 'Ajustes',
+          'Toggle dark mode': 'Cambiar modo oscuro',
+          'Issue card': 'Emitir tarjeta',
+          'Year-end close starts Dec 15: every receipt is in.': 'El cierre anual empieza el 15 dic: todos los recibos están.',
+          'Review them': 'Revisarlos',
+          'Available to spend': 'Disponible para gastar',
+          'December limit used': 'Límite de diciembre usado',
+          'December limit: $750,000.00': 'Límite de diciembre: $750,000.00',
+          'Search transactions': 'Buscar movimientos',
+          'Filter transactions': 'Filtrar movimientos',
+          All: 'Todos',
+          Pending: 'Pendiente',
+          Posted: 'Registrado',
+          'Missing receipt': 'Falta recibo',
+          Transactions: 'Movimientos',
+          'No transactions match.': 'Ningún movimiento coincide.',
+          'Receipt attached': 'Recibo adjunto',
+          'Receipt missing': 'Falta el recibo',
+          'December 10, 2026': '10 de diciembre de 2026',
+          'December 8, 2026': '8 de diciembre de 2026',
+          'December 3, 2026': '3 de diciembre de 2026',
+          'Fernhollow Stays': 'Fernhollow Stays',
+          'Brindlewood Coffee': 'Brindlewood Coffee',
+          'Vellora Air': 'Vellora Air',
+          'Hopwell Rides': 'Hopwell Rides',
+          'Pellbrook Pharmacy': 'Pellbrook Pharmacy',
+          Sketchloom: 'Sketchloom',
+          'Halvard Coffee Bar': 'Halvard Coffee Bar',
+          'Stratovane Cloud': 'Stratovane Cloud',
+          'Tamberline Airways': 'Tamberline Airways',
+          'Larchmere Workspace': 'Larchmere Workspace',
+          Lodging: 'Alojamiento',
+          Coffee: 'Café',
+          Transportation: 'Transporte',
+          Drugstore: 'Farmacia',
+          Software: 'Software',
+          'Cloud infrastructure': 'Infraestructura en la nube',
+          Office: 'Oficina',
+          'Back to transactions': 'Volver a movimientos',
+          Memo: 'Nota',
+          'Add memo': 'Añadir nota',
+          Details: 'Detalles',
+          Receipt: 'Recibo',
+          Add: 'Añadir',
+          'No receipt yet': 'Aún sin recibo',
+          'Purchased at': 'Comprado el',
+          'Posted at': 'Registrado el',
+          'Not posted yet': 'Aún sin registrar',
+          Merchant: 'Comercio',
+          Website: 'Sitio web',
+          'Accounting category': 'Categoría contable',
+          'Pharmacy & drugstore': 'Farmacia y droguería',
+          'Meals & entertainment': 'Comidas y entretenimiento',
+          'Rent & office': 'Alquiler y oficina',
+          Department: 'Departamento',
+          Operations: 'Operaciones',
+          Engineering: 'Ingeniería',
+          Sales: 'Ventas',
+          Marketing: 'Marketing',
+          'Ready to export': 'Listo para exportar',
+          'Syncs to accounting at 6:00 PM.': 'Se sincroniza con contabilidad a las 6:00 PM.',
+          'Receipt required': 'Recibo obligatorio',
+          'Expenses over $75.00 need a receipt before export.': 'Los gastos de más de $75.00 necesitan recibo antes de exportar.',
+          'Flag for review': 'Marcar para revisión',
+          'Flagged for review by Finance': 'Marcado para revisión de Finanzas',
+          'Split expense': 'Dividir gasto',
+          'Split into 2 expenses': 'Dividido en 2 gastos',
+          'Memo saved': 'Nota guardada',
+          'Category updated for accounting': 'Categoría contable actualizada',
+          'Department updated': 'Departamento actualizado',
+          'Marketing ads': 'Anuncios de marketing',
+          'Team travel': 'Viajes del equipo',
+          'Click the number to copy it': 'Haz clic en el número para copiarlo',
+          Virtual: 'Virtual',
+          'Copy card number': 'Copiar número de tarjeta',
+          'Card number copied': 'Número de tarjeta copiado',
+          'Previous card': 'Tarjeta anterior',
+          'Next card': 'Tarjeta siguiente',
+          'Virtual cards': 'Tarjetas virtuales',
+          'Lock card': 'Bloquear tarjeta',
+          'Declines new charges right away': 'Rechaza cargos nuevos al instante',
+          'Card locked': 'Tarjeta bloqueada',
+          'Card unlocked': 'Tarjeta desbloqueada',
+          'Billing address': 'Dirección de facturación',
+          'Billing address copied': 'Dirección de facturación copiada',
+          'Spend limit': 'Límite de gasto',
+          'Limit requests go to Finance': 'Las solicitudes de límite van a Finanzas',
+          'Add to mobile wallet': 'Añadir a la billetera móvil',
+          'Added to mobile wallet': 'Añadida a la billetera móvil',
+          'Spend by category': 'Gasto por categoría',
+          'December, all cards': 'Diciembre, todas las tarjetas',
+          Period: 'Periodo',
+          Month: 'Mes',
+          Quarter: 'Trimestre',
+          Spent: 'Gastado',
+          'Top category': 'Categoría principal',
+          'Receipts matched': 'Recibos conciliados',
+          'All matched': 'Todo conciliado',
+          Cloud: 'Nube',
+          Meals: 'Comidas',
+          'Travel leads December after the offsite in Austin.': 'Viajes lidera diciembre tras el encuentro del equipo en Austin.',
+          'Software leads the quarter after annual renewals.': 'Software lidera el trimestre tras las renovaciones anuales.',
+          'Corporate cards, spend controls and accounting in one place.': 'Tarjetas corporativas, control de gastos y contabilidad en un solo lugar.',
+          Product: 'Producto',
+          'Corporate cards': 'Tarjetas corporativas',
+          'Expense management': 'Gestión de gastos',
+          'Vendor payments': 'Pagos a proveedores',
+          Company: 'Empresa',
+          Security: 'Seguridad',
+          Careers: 'Empleo',
+          Contact: 'Contacto',
+          Resources: 'Recursos',
+          'Help center': 'Centro de ayuda',
+          'Spend policy': 'Política de gastos',
+          'Virtual card': 'Tarjeta virtual',
+          'Issue a card': 'Emitir una tarjeta',
+          Close: 'Cerrar',
+          'Card name': 'Nombre de la tarjeta',
+          'Team offsite': 'Encuentro del equipo',
+          'Shown on statements and in the card list.': 'Aparece en los extractos y en la lista de tarjetas.',
+          'Give the card a name.': 'Ponle un nombre a la tarjeta.',
+          'Monthly limit': 'Límite mensual',
+          Category: 'Categoría',
+          'Card limits go up to $100,000.00.': 'Los límites de tarjeta llegan hasta $100,000.00.',
+          'Require a receipt over $75.00': 'Exigir recibo por encima de $75.00',
+          Cancel: 'Cancelar',
+          'Ember Ledger · UI kit': 'Ember Ledger · Kit de UI',
+          'Every component, one ember': 'Cada componente, una sola chispa',
+          'Rendered only with tokens.css and components.css. Toggle the theme to see both modes.': 'Renderizado solo con tokens.css y components.css. Cambia el tema para ver ambos modos.',
+          'Tokens in this mode': 'Tokens en este modo',
+          Light: 'Claro',
+          Dark: 'Oscuro',
+          Type: 'Tipo',
+          'Inter Tight · Inter': 'Inter Tight · Inter',
+          'December limit': 'Límite de diciembre',
+          'Receipts match automatically when the merchant name and amount agree.': 'Los recibos se concilian solos cuando coinciden el comercio y el importe.',
+          Buttons: 'Botones',
+          'One ember per region': 'Una chispa por región',
+          Export: 'Exportar',
+          Disabled: 'Desactivado',
+          'View spend policy': 'Ver política de gastos',
+          Inputs: 'Campos',
+          'Label above, 12px radius': 'Etiqueta arriba, radio de 12px',
+          'Selection & status': 'Selección y estado',
+          'Ink when selected': 'Tinta al seleccionar',
+          'Kit tabs': 'Pestañas del kit',
+          Cards: 'Tarjetas',
+          Reimbursements: 'Reembolsos',
+          Matched: 'Conciliado',
+          Declined: 'Rechazado',
+          'Alerts & overlays': 'Alertas y superposiciones',
+          'Fog panels, carbon toast': 'Paneles Fog, aviso en carbón',
+          '3 receipts missing': 'Faltan 3 recibos',
+          'Add them before Dec 15 to close the year.': 'Añádelos antes del 15 dic para cerrar el año.',
+          'Synced to accounting': 'Sincronizado con contabilidad',
+          '148 transactions exported.': '148 movimientos exportados.',
+          'Open dialog': 'Abrir diálogo',
+          'Show toast': 'Mostrar aviso',
+        };
+        const ES_PATTERNS = [
+          [/^Year-end close starts Dec 15: 1 receipt still missing\.$/, 'El cierre anual empieza el 15 dic: falta 1 recibo.'],
+          [/^Year-end close starts Dec 15: (\d+) receipts still missing\.$/, 'El cierre anual empieza el 15 dic: faltan $1 recibos.'],
+          [/^(\d+) missing$/, '$1 faltantes'],
+          [/^(\d+)% of spend$/, '$1% del gasto'],
+          [/^of (\$[\d,.]+) limit$/, 'de un límite de $1'],
+          [/^(\$[\d,.]+) \/ mo$/, '$1 / mes'],
+          [/^(\$[\d,.]+) per month · (\$[\d,.]+) spent$/, '$1 al mes · $2 gastados'],
+          [/^Dec (\d+), 2026, (.+)$/, '$1 dic 2026, $2'],
+          [/^Travel: (.+)$/, 'Viajes: $1'],
+          [/^Software: (.+)$/, 'Software: $1'],
+          [/^Cloud: (.+)$/, 'Nube: $1'],
+          [/^Office: (.+)$/, 'Oficina: $1'],
+          [/^Meals: (.+)$/, 'Comidas: $1'],
+          [/^Receipt added to (.+)$/, 'Recibo añadido a $1'],
+          [/^Virtual card issued · •• (\d{4})$/, 'Tarjeta virtual emitida · •• $1'],
+        ];
+
+        const KEY = 'design-library-lang';
+        const query = new URLSearchParams(location.search).get('lang');
+        let saved = null;
+        try {
+          saved = localStorage.getItem(KEY);
+        } catch {}
+        const pick = (value) => (value === 'en' || value === 'es' ? value : null);
+        const lang = pick(query) ?? pick(saved) ?? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+        const missing = new Set();
+        window.demoI18n = { lang, missing };
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll('[data-lang-toggle]').forEach((button) => {
+          button.textContent = lang === 'es' ? 'EN' : 'ES';
+          button.setAttribute('translate', 'no');
+          button.setAttribute('aria-label', lang === 'es' ? 'View in English' : 'Ver en español');
+          button.addEventListener('click', () => {
+            const next = lang === 'es' ? 'en' : 'es';
+            try {
+              localStorage.setItem(KEY, next);
+            } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('lang', next);
+            location.replace(url);
+          });
+        });
+        if (lang !== 'es') return;
+
+        const produced = new Set(Object.values(ES));
+        const CODE = /^[A-Z0-9\s/.·:,+\-−–%$€£¥₿()#×]{1,14}$/;
+        const TOKEN = /^--[\w-]+$|^(rgba?|hsla?)\(|^#[0-9a-fA-F]{3,8}$/;
+        const translate = (text) => {
+          const core = text.trim();
+          if (!core || !/[A-Za-z]/.test(core) || produced.has(core)) return text;
+          let out = ES[core];
+          if (out === undefined) {
+            for (const [pattern, replacement] of ES_PATTERNS) {
+              if (pattern.test(core)) {
+                out = core.replace(pattern, replacement);
+                break;
+              }
+            }
+          }
+          if (out === undefined) {
+            if (!CODE.test(core) && !TOKEN.test(core)) missing.add(core);
+            return text;
+          }
+          produced.add(out);
+          return text.replace(core, () => out);
+        };
+
+        const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+        const kept = (el) => !el || Boolean(el.closest('script, style, [translate="no"]'));
+        const text = (node) => {
+          if (kept(node.parentElement)) return;
+          const next = translate(node.nodeValue);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        };
+        const attrs = (el) => {
+          if (kept(el)) return;
+          for (const name of ATTRS) {
+            const value = el.getAttribute(name);
+            if (value == null) continue;
+            const next = translate(value);
+            if (next !== value) el.setAttribute(name, next);
+          }
+        };
+        const walk = (root) => {
+          if (root.nodeType === Node.TEXT_NODE) return text(root);
+          if (root.nodeType !== Node.ELEMENT_NODE || kept(root)) return;
+          attrs(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === Node.TEXT_NODE) text(node);
+            else attrs(node);
+          }
+        };
+
+        document.title = translate(document.title);
+        walk(document.body);
+        document.querySelectorAll('[data-toast]').forEach((el) => translate(el.dataset.toast));
+        new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === 'characterData') text(record.target);
+            else if (record.type === 'attributes') attrs(record.target);
+            else record.addedNodes.forEach(walk);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const usd = (v) => `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const num = (v) => Number(String(v).replace(/[^0-9.]/g, '')) || 0;
+
+        $$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => root.classList.toggle('dark')));
+        const toastEl = $('#toast');
+        let timer;
+        const toast = (m) => { toastEl.textContent = m; toastEl.classList.add('is-in'); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove('is-in'), 2600); };
+        document.addEventListener('click', (e) => { const t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); toast(t.dataset.toast); } });
+        const io = new IntersectionObserver((en) => en.forEach((x) => x.isIntersecting && (x.target.classList.add('is-in'), io.unobserve(x.target))), { threshold: 0.05 });
+        $$('.reveal').forEach((el, i) => { el.style.setProperty('--reveal-index', String(i % 6)); io.observe(el); });
+
+        const showView = () => {
+          const view = location.hash === '#kit' ? 'kit' : 'overview';
+          $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
+          $$('[data-nav]').forEach((a) => (a.dataset.nav === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+          if (view === 'kit') renderTokens();
+          window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('hashchange', showView);
+
+        /* Transactions */
+        const txns = [
+          { id: 1, day: 'December 10, 2026', merchant: 'Fernhollow Stays', category: 'Lodging', amount: 410.43, status: 'Pending', receipt: true, card: '4985', time: 'Dec 10, 2026, 9:42 AM', website: 'fernhollow.example', ledger: 'Travel', dept: 'Marketing' },
+          { id: 2, day: 'December 10, 2026', merchant: 'Brindlewood Coffee', category: 'Coffee', amount: 22.62, status: 'Pending', receipt: true, card: '2345', time: 'Dec 10, 2026, 8:15 AM', website: 'brindlewood.example', ledger: 'Meals & entertainment', dept: 'Sales' },
+          { id: 3, day: 'December 10, 2026', merchant: 'Vellora Air', category: 'Transportation', amount: 345.45, status: 'Pending', receipt: false, card: '2345', time: 'Dec 10, 2026, 7:03 AM', website: 'vellora-air.example', ledger: 'Travel', dept: 'Sales' },
+          { id: 4, day: 'December 10, 2026', merchant: 'Hopwell Rides', category: 'Transportation', amount: 32.23, status: 'Pending', receipt: true, card: '2345', time: 'Dec 10, 2026, 6:31 AM', website: 'hopwell.example', ledger: 'Travel', dept: 'Sales' },
+          { id: 5, day: 'December 8, 2026', merchant: 'Pellbrook Pharmacy', category: 'Drugstore', amount: 120.02, status: 'Pending', receipt: true, card: '2345', time: 'Dec 8, 2026, 3:16 PM', website: 'pellbrook.example', ledger: 'Pharmacy & drugstore', dept: 'Operations', receiptText: '# ITEMS SOLD 5\nREF 7F21 0098 4410 2208' },
+          { id: 6, day: 'December 8, 2026', merchant: 'Sketchloom', category: 'Software', amount: 540, status: 'Posted', receipt: true, card: '7731', time: 'Dec 8, 2026, 12:00 PM', website: 'sketchloom.example', ledger: 'Software', dept: 'Engineering' },
+          { id: 7, day: 'December 8, 2026', merchant: 'Halvard Coffee Bar', category: 'Coffee', amount: 18.4, status: 'Posted', receipt: false, card: '2345', time: 'Dec 8, 2026, 9:20 AM', website: 'halvard.example', ledger: 'Meals & entertainment', dept: 'Operations' },
+          { id: 8, day: 'December 3, 2026', merchant: 'Stratovane Cloud', category: 'Cloud infrastructure', amount: 4812.77, status: 'Posted', receipt: true, card: '7731', time: 'Dec 3, 2026, 1:00 AM', website: 'stratovane.example', ledger: 'Cloud infrastructure', dept: 'Engineering' },
+          { id: 9, day: 'December 3, 2026', merchant: 'Tamberline Airways', category: 'Transportation', amount: 612.8, status: 'Posted', receipt: true, card: '4985', time: 'Dec 3, 2026, 4:48 PM', website: 'tamberline.example', ledger: 'Travel', dept: 'Marketing' },
+          { id: 10, day: 'December 3, 2026', merchant: 'Larchmere Workspace', category: 'Office', amount: 2950, status: 'Posted', receipt: false, card: '2345', time: 'Dec 3, 2026, 10:00 AM', website: 'larchmere.example', ledger: 'Rent & office', dept: 'Operations' },
+        ];
+        let filter = 'all';
+        let query = '';
+        let selected = 5;
+
+        const missingCount = () => txns.filter((t) => !t.receipt).length;
+        function renderAnnounce() {
+          const n = missingCount();
+          const announce = $('[data-announce]');
+          announce.firstChild.nodeValue = n ? `Year-end close starts Dec 15: ${n} ${n === 1 ? 'receipt' : 'receipts'} still missing. ` : 'Year-end close starts Dec 15: every receipt is in. ';
+          $('[data-review-missing]').hidden = !n;
+          $('[data-s="matched"]').textContent = `${Math.round(((txns.length - n) / txns.length) * 100)}%`;
+          $('[data-s="matched-note"]').textContent = n ? `${n} missing` : 'All matched';
+        }
+
+        function renderList() {
+          const list = txns.filter((t) => (filter === 'all' || (filter === 'pending' && t.status === 'Pending') || (filter === 'missing' && !t.receipt)) && `${t.merchant} ${t.category}`.toLowerCase().includes(query));
+          if (!list.length) {
+            $('[data-txns]').innerHTML = '<li class="empty-state">No transactions match.</li>';
+            return;
+          }
+          let day = '';
+          $('[data-txns]').innerHTML = list
+            .map((t) => {
+              const head = t.day !== day ? `<li class="txn-day">${(day = t.day)}</li>` : '';
+              return `${head}<li><button class="txn" type="button" data-id="${t.id}" ${t.id === selected ? 'aria-current="true"' : ''}><span class="txn-main"><b>${t.merchant}</b><span>${t.category}</span></span><span class="txn-side"><span class="amount">${usd(t.amount)}</span><span class="txn-status">${t.status}<svg class="icon icon-sm ${t.receipt ? 'receipt-ok' : 'receipt-missing'}" role="img" aria-label="${t.receipt ? 'Receipt attached' : 'Receipt missing'}"><use href="#${t.receipt ? 'i-receipt-ok' : 'i-receipt-missing'}" /></svg></span></span></button></li>`;
+            })
+            .join('');
+        }
+
+        function renderDetail() {
+          const t = txns.find((x) => x.id === selected);
+          const set = (key, value) => $$(`[data-detail] [data-d="${key}"]`).forEach((el) => (el.textContent = value));
+          set('merchant', t.merchant);
+          set('category', t.category);
+          set('amount', `−${usd(t.amount)}`);
+          set('status', t.status);
+          set('card', `•• ${t.card}`);
+          set('purchased', t.time);
+          set('posted', t.status === 'Posted' ? t.time : 'Not posted yet');
+          set('website', t.website);
+          $('[data-ledger]').value = t.ledger;
+          $('[data-dept]').value = t.dept;
+          $('[data-memo]').value = t.memo ?? '';
+          $('[data-add-receipt]').hidden = t.receipt;
+          $('[data-receipt]').innerHTML = t.receipt
+            ? `<figure class="receipt"><pre translate="no">${t.receiptText ?? `${t.merchant.toUpperCase()}\nTOTAL ${usd(t.amount)}`}</pre><span class="receipt-barcode"></span></figure>`
+            : '<div class="receipt-add"><svg class="icon"><use href="#i-upload" /></svg><span>No receipt yet</span></div>';
+          const alert = $('[data-sync-alert]');
+          alert.dataset.tone = t.receipt ? 'success' : 'warning';
+          alert.querySelector('use').setAttribute('href', t.receipt ? '#i-check' : '#i-alert');
+          alert.querySelector('b').textContent = t.receipt ? 'Ready to export' : 'Receipt required';
+          alert.querySelector('p').textContent = t.receipt ? 'Syncs to accounting at 6:00 PM.' : 'Expenses over $75.00 need a receipt before export.';
+        }
+
+        $('[data-txns]').addEventListener('click', (e) => {
+          const b = e.target.closest('.txn');
+          if (!b) return;
+          selected = Number(b.dataset.id);
+          renderList();
+          renderDetail();
+          if (matchMedia('(max-width: 1024px)').matches) $('[data-detail]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        $('[data-back]').addEventListener('click', () => $('[data-txns]').closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        $('[data-search]').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderList(); });
+        $('[data-filters]').addEventListener('click', (e) => {
+          const c = e.target.closest('[data-filter]');
+          if (!c) return;
+          filter = c.dataset.filter;
+          $$('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+          renderList();
+        });
+        $('[data-review-missing]').addEventListener('click', (e) => { e.preventDefault(); $('[data-filter="missing"]').click(); $('[data-txns]').closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        $('[data-add-receipt]').addEventListener('click', () => {
+          const t = txns.find((x) => x.id === selected);
+          t.receipt = true;
+          renderList(); renderDetail(); renderAnnounce();
+          toast(`Receipt added to ${t.merchant}`);
+        });
+        $('[data-memo]').addEventListener('change', (e) => { txns.find((x) => x.id === selected).memo = e.target.value; if (e.target.value) toast('Memo saved'); });
+        $('[data-ledger]').addEventListener('change', () => toast('Category updated for accounting'));
+        $('[data-dept]').addEventListener('change', () => toast('Department updated'));
+
+        /* Virtual cards */
+        const cards = [
+          { name: 'Marketing ads', number: '1239 0098 5545 4985', exp: '01/28', cvv: '894', holder: 'Megan Torres', limit: 5000, spent: 1842.1, locked: false },
+          { name: 'Team travel', number: '4417 2210 8831 2345', exp: '06/27', cvv: '310', holder: 'Megan Torres', limit: 25000, spent: 9310.55, locked: false },
+          { name: 'Software', number: '5520 1184 9012 7731', exp: '09/28', cvv: '552', holder: 'Diego Okafor', limit: 12000, spent: 5352.77, locked: true },
+        ];
+        let current = 0;
+        function renderCard() {
+          const c = cards[current];
+          $('[data-card-name]').textContent = c.name;
+          $('[data-card-limit]').textContent = `${usd(c.limit)} / mo`;
+          $('[data-card-number]').textContent = c.number;
+          $('[data-card-exp]').textContent = c.exp;
+          $('[data-card-cvv]').textContent = c.cvv;
+          $('[data-card-holder]').textContent = c.holder;
+          $('[data-card-limit-row]').textContent = `${usd(c.limit)} per month · ${usd(c.spent)} spent`;
+          $('[data-card-art]').dataset.state = c.locked ? 'locked' : 'active';
+          $('[data-lock]').checked = c.locked;
+          $('[data-dots]').innerHTML = cards.map((x, i) => `<button type="button" role="tab" aria-selected="${i === current}" aria-label="${x.name}" data-dot="${i}"></button>`).join('');
+        }
+        $('[data-dots]').addEventListener('click', (e) => { const d = e.target.closest('[data-dot]'); if (d) { current = Number(d.dataset.dot); renderCard(); } });
+        $('[data-prev]').addEventListener('click', () => { current = (current - 1 + cards.length) % cards.length; renderCard(); });
+        $('[data-next]').addEventListener('click', () => { current = (current + 1) % cards.length; renderCard(); });
+        $('[data-lock]').addEventListener('change', (e) => { cards[current].locked = e.target.checked; renderCard(); toast(e.target.checked ? 'Card locked' : 'Card unlocked'); });
+        $('[data-card-number]').addEventListener('click', () => { navigator.clipboard?.writeText(cards[current].number.replace(/\s/g, '')).catch(() => {}); toast('Card number copied'); });
+
+        /* Spend by category */
+        const periods = [
+          { rows: [['Travel', 49920], ['Software', 31840], ['Cloud', 28120], ['Office', 23360], ['Meals', 13611]], spent: 146851, limit: 750000, note: 'Travel leads December after the offsite in Austin.' },
+          { rows: [['Software', 98400], ['Travel', 96210], ['Cloud', 84300], ['Office', 70080], ['Meals', 39820]], spent: 388810, limit: 2250000, note: 'Software leads the quarter after annual renewals.' },
+        ];
+        function drawSpend(i) {
+          const p = periods[i];
+          const W = 640, rowH = 40, labelW = 92, H = p.rows.length * rowH;
+          const max = Math.max(...p.rows.map((r) => r[1]));
+          const svg = p.rows
+            .map(([label, value], j) => {
+              const w = ((W - labelW - 110) * value) / max;
+              const y = j * rowH;
+              return `<text class="chart-axis" x="0" y="${y + 24}">${label}</text><rect class="chart-bar ${j === 0 ? 'chart-bar-hl' : ''}" x="${labelW}" y="${y + 10}" width="${w}" height="20" rx="4"><title>${label}: ${usd(value)}</title></rect><text class="chart-axis" x="${labelW + w + 10}" y="${y + 24}">${usd(value)}</text>`;
+            })
+            .join('');
+          $('#spend-chart').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spend by category">${svg}</svg>`;
+          const top = p.rows[0];
+          $('[data-s="spent"]').textContent = usd(p.spent);
+          $('[data-s="spent-note"]').textContent = `of ${usd(p.limit)} limit`;
+          $('[data-s="top"]').textContent = top[0];
+          $('[data-s="top-note"]').textContent = `${Math.round((top[1] / p.spent) * 100)}% of spend`;
+          $('[data-s="note"]').textContent = p.note;
+        }
+        $('[data-period]').addEventListener('click', (e) => {
+          const t = e.target.closest('[data-p]');
+          if (!t) return;
+          $$('[data-p]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+          drawSpend(Number(t.dataset.p));
+        });
+        ['[data-kit-tabs]', '[data-kit-chips]'].forEach((sel) => $(sel).addEventListener('click', (e) => {
+          const b = e.target.closest('.tab, .chip');
+          if (!b) return;
+          $$('.tab, .chip', e.currentTarget).forEach((x) => x.setAttribute(x.classList.contains('tab') ? 'aria-selected' : 'aria-pressed', String(x === b)));
+        }));
+
+        /* Issue card dialog */
+        // Demo numbers must never pass the Luhn check.
+        const luhn = (s) => [...s.replace(/\D/g, '')].reverse().reduce((sum, ch, i) => { let d = Number(ch); if (i % 2) { d *= 2; if (d > 9) d -= 9; } return sum + d; }, 0) % 10 === 0;
+        let last = null;
+        const open = (id) => { const o = $(`#dialog-${id}`); last = document.activeElement; o.hidden = false; requestAnimationFrame(() => o.classList.add('is-open')); setTimeout(() => $('#issue-name').focus(), 60); };
+        const close = (o) => { o.classList.remove('is-open'); setTimeout(() => { o.hidden = true; last?.focus(); }, 360); };
+        $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+        $$('.dialog-overlay').forEach((o) => o.addEventListener('click', (e) => (e.target === o || e.target.closest('[data-close]')) && close(o)));
+        document.addEventListener('keydown', (e) => { const o = $('.dialog-overlay.is-open'); if (e.key === 'Escape' && o) close(o); });
+        $('#dialog-issue form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = $('#issue-name'), limit = $('#issue-limit');
+          const value = num(limit.value);
+          const badName = !name.value.trim();
+          const badLimit = value <= 0 || value > 100000;
+          name.setAttribute('aria-invalid', String(badName));
+          limit.setAttribute('aria-invalid', String(badLimit));
+          $('#issue-name-hint').className = badName ? 'field-error' : 'field-hint';
+          $('#issue-name-hint').textContent = badName ? 'Give the card a name.' : 'Shown on statements and in the card list.';
+          $('#issue-limit-hint').className = badLimit ? 'field-error' : 'field-hint';
+          if (badName) return name.focus();
+          if (badLimit) return limit.focus();
+          const last4 = String(4000 + Math.floor(Math.random() * 5999)).slice(-4);
+          let number = `5520 ${String(1000 + Math.floor(Math.random() * 8999))} ${String(1000 + Math.floor(Math.random() * 8999))} ${last4}`;
+          if (luhn(number)) number = number.replace(/^(\d{4} )(\d)/, (m, head, d) => `${head}${(Number(d) + 1) % 10}`);
+          cards.push({ name: name.value.trim(), number, exp: '12/29', cvv: String(100 + Math.floor(Math.random() * 899)), holder: 'Megan Torres', limit: value, spent: 0, locked: false });
+          current = cards.length - 1;
+          renderCard();
+          close($('#dialog-issue'));
+          toast(`Virtual card issued · •• ${last4}`);
+          name.value = '';
+        });
+
+        const TOKENS = ['background', 'foreground', 'card', 'muted', 'muted-foreground', 'primary', 'primary-foreground', 'accent', 'border', 'input', 'ring', 'success', 'warning', 'destructive', 'wash', 'carbon', 'abyss', 'mist', 'steel', 'structure', 'chart-1', 'chart-2', 'chart-3', 'chart-5'];
+        function renderTokens() {
+          const st = getComputedStyle(root);
+          $('[data-tokens]').innerHTML = TOKENS.map((n) => `<div class="token"><i style="background: var(--${n})"></i><div><b>--${n}</b><span>${st.getPropertyValue(`--${n}`).trim()}</span></div></div>`).join('');
+          $('[data-mode-label]').textContent = root.classList.contains('dark') ? 'Dark' : 'Light';
+        }
+        new MutationObserver(() => location.hash === '#kit' && renderTokens()).observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        renderList();
+        renderDetail();
+        renderCard();
+        renderAnnounce();
+        drawSpend(0);
+        showView();
+      })();
+    </script>
+  </body>
+</html>
